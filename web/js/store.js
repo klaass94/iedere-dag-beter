@@ -258,7 +258,19 @@ export function nowAndNext(key = todayKey(), minutes = X.nowMinutes(today())) {
 export function addWater(ml, kind = 'water', key = todayKey()) {
   if (!(ml > 0 && ml <= 2000)) return 'Vul een hoeveelheid tussen 1 en 2000 ml in.';
   S.water.push({ id: uid(), dayKey: key, at: Date.now(), ml: Math.round(ml), kind });
+  tickDrinkMoments(key, ml);
   evaluateMilestones(); save(); return null;
+}
+/** Wie via de drinkknoppen drinkt, hoeft de drinkmomenten niet ook nog af te vinken: die gaan vanzelf op afgerond. */
+function tickDrinkMoments(key, ml) {
+  const day = S.days[key]; if (!day) return;
+  const until = key === todayKey() ? X.nowMinutes(today()) + 60 : 1440;
+  let credit = (day.drinkCredit || 0) + ml;
+  for (const a of day.activities.filter((x) => x.cat === 'water' && (x.status === 'gepland' || x.status === 'uitgesteld') && x.minutes <= until)) {
+    if (credit < a.waterMl * 0.75) break;
+    a.status = 'afgerond'; a.completedAt = Date.now(); a.autoWater = true; credit -= a.waterMl;
+  }
+  day.drinkCredit = Math.max(0, Math.min(credit, 1000));
 }
 export function removeWater(id) {
   const w = S.water.find((x) => x.id === id);

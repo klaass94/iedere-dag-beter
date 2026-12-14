@@ -189,3 +189,5 @@ svg{flex:none}
 .timer{display:flex;align-items:center;gap:12px;margin-top:8px}
 #trek-timer{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;min-width:86px}
 .craving-btn{background:light-dark(#eef0fb,#1f2436)}
+.eat-tick{width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;border:2px solid var(--line);background:transparent;align-self:center}
+.eat-list li.done .eat-tick{background:var(--green);border-color:var(--green);color:var(--green-ink)}

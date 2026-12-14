@@ -216,7 +216,7 @@ test('Agenda-export is geldige iCalendar met herinnering', () => {
 
 test('Huishoudmaten: aantallen naast grammen', () => {
   assert.equal(X.measureText('volkorenbrood', 70), '2 sneetjes');
-  assert.equal(X.measureText('volkorenbrood', 52.5), '1½ sneetje');
+  assert.equal(X.measureText('volkorenbrood', 52.5), '2 sneetjes');
   assert.equal(X.measureText('havermout', 30), '3 eetlepels');
   assert.equal(X.measureText('ei', 110), '2 eieren');
   assert.equal(X.measureText('champignons', 50), '3 champignons'); // telbaar: geen breuken
@@ -277,4 +277,12 @@ test('Avond: vast, vullend avondtussendoortje dat ook in de dagplanning staat', 
   assert.equal(snacks.length, 3, 'alle drie de tussendoortjes staan in de planning');
   const eve = snacks.find((a) => a.mealId === 's1'); const dinner = day.find((a) => a.cat === 'avondeten');
   assert.ok(eve.minutes > dinner.minutes && eve.minutes < 1380, `avond om ${eve.minutes}`);
+});
+
+test('Gemak: huishoudmaten zonder rare breuken', () => {
+  assert.equal(X.measureText('ei', 192), '3 eieren');
+  assert.equal(X.measureText('knoflook', 7), '2 teentjes');
+  assert.equal(X.measureText('paprika', 262), '1½ paprika');
+  assert.equal(X.measureText('muesli', 37), '3½ eetlepels');
+  assert.equal(X.measureText('olijfolie', 7.5), '¾ eetlepel');
 });

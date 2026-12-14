@@ -413,14 +413,14 @@ const PIECE = (one, many, g, min = 0.5, o = {}) => m(one, many, g, min, { thirds
 const W = { whole: true };
 export const MEASURES = {
   havermout: [m(...EL, 10)], muesli: [m(...EL, 10)],
-  volkorenbrood: [PIECE('sneetje', 'sneetjes', 35)], roggebrood: [PIECE('sneetje', 'sneetjes', 50)],
+  volkorenbrood: [PIECE('sneetje', 'sneetjes', 35, 0.5, W)], roggebrood: [PIECE('sneetje', 'sneetjes', 50, 0.5, W)],
   knackebrod: [PIECE('knäckebröd', 'knäckebröd', 10, 0.5, W)], volkorenwrap: [PIECE('wrap', 'wraps', 60)], pitabroodje: [PIECE('pitabroodje', 'pitabroodjes', 70)],
   aardappel: [PIECE('aardappel', 'aardappels', 80)], zoeteaardappel: [PIECE('zoete aardappel', 'zoete aardappels', 300, 0.25)],
   kwark: [SCH, m(...EL, 20)], yoghurt: [SCH, m(...EL, 15)], skyr: [SCH, m(...EL, 20)], sojayoghurt: [SCH, m(...EL, 15)],
   melk: [m('glas', 'glazen', 150), m(...EL, 15)], sojadrink: [m('glas', 'glazen', 150), m(...EL, 15)],
   kaas30: [PIECE('plak', 'plakken', 20, 0.5, W)], huttenkase: [m(...EL, 20)], feta: [m(...EL, 10)], parmezaan: [m(...EL, 5)],
   mozzarella: [PIECE('bol', 'bollen', 125, 0.25)],
-  ei: [PIECE('ei', 'eieren', 55)], kipbeleg: [PIECE('plakje', 'plakjes', 15, 0.5, W)], gerooktezalm: [PIECE('plakje', 'plakjes', 15, 0.5, W)],
+  ei: [PIECE('ei', 'eieren', 55, 0.5, W)], kipbeleg: [PIECE('plakje', 'plakjes', 15, 0.5, W)], gerooktezalm: [PIECE('plakje', 'plakjes', 15, 0.5, W)],
   kikkererwten: [OSL], zwartebonen: [OSL], kidneybonen: [OSL], linzen: [OSL], edamame: [OSL],
   broccoli: [OSL], sperziebonen: [OSL], wokgroenten: [OSL], andijvie: [OSL], boerenkool: [OSL], zuurkool: [OSL], pompoen: [OSL], tomatenblokjes: [OSL],
   spinazie: [HAND(25)], sla: [HAND(20)], rucola: [HAND(20)],
@@ -428,7 +428,7 @@ export const MEASURES = {
   cherrytomaat: [PIECE('cherrytomaatje', 'cherrytomaatjes', 15, 0.5, W)],
   komkommer: [PIECE('komkommer', 'komkommers', 350, 0.25), PIECE('plakje', 'plakjes', 5, 0.5, W)],
   wortel: [PIECE('wortel', 'wortels', 80, 0.25)], ui: [PIECE('ui', 'uien', 100, 0.1)], rodeui: [PIECE('rode ui', 'rode uien', 100, 0.1)],
-  knoflook: [PIECE('teentje', 'teentjes', 4)], courgette: [PIECE('courgette', 'courgettes', 300, 0.25)],
+  knoflook: [PIECE('teentje', 'teentjes', 4, 0.5, W)], courgette: [PIECE('courgette', 'courgettes', 300, 0.25)],
   champignons: [PIECE('champignon', 'champignons', 20, 0.5, W)], bloemkool: [PIECE('bloemkool', 'bloemkolen', 600, 0.25)],
   prei: [PIECE('prei', 'preien', 200, 0.25)], spitskool: [PIECE('spitskool', 'spitskolen', 500, 0.25)],
   mais: [m(...EL, 15)], rodebiet: [PIECE('bietje', 'bietjes', 100, 0.5, W)], avocado: [PIECE('avocado', "avocado's", 140, 0.2)],
@@ -448,6 +448,8 @@ const FRACS = [[0, ''], [0.25, '¼'], [1 / 3, '⅓'], [0.5, '½'], [2 / 3, '⅔'
 /** Rondt af op ¼, ⅓, ½, ⅔ of ¾; vanaf 4 op hele aantallen. Geeft [waarde, tekst]. */
 export function niceCount(x, o = {}) {
   if (x >= 4 || o.whole) { const n = Math.max(1, Math.round(x)); return [n, String(n)]; }
+  // Vanaf 1 alleen hele en halve: "2 eetlepels" of "1½ paprika", niet "1¾" of "1⅓".
+  if (x >= 1) { const h = Math.round(x * 2) / 2; return [h, `${Math.floor(h)}${h % 1 ? '½' : ''}`]; }
   let whole = Math.floor(x); let best = FRACS[0];
   for (const f of FRACS.filter((f) => o.thirds || ![1 / 3, 2 / 3].includes(f[0]))) if (Math.abs(x - whole - f[0]) < Math.abs(x - whole - best[0])) best = f;
   if (best[0] === 1) { whole += 1; best = FRACS[0]; }

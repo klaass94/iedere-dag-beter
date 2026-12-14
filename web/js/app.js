@@ -234,11 +234,17 @@ function today() {
     <div class="grow"><b>${stats.completed} van ${stats.planned} onderdelen</b>
       <p class="muted" style="margin:2px 0 8px">Drinken ${X.fmt.liters(stats.water)} van ${X.fmt.liters(stats.waterTarget)} · Bewegen ${stats.movement} van ${stats.movementTarget} min</p>
       <div class="bar" style="--c:var(--blue)"><i style="width:${Math.min(100, (stats.water / stats.waterTarget) * 100)}%"></i></div>
-      <div class="bar" style="margin-top:6px"><i style="width:${Math.min(100, (stats.movement / Math.max(1, stats.movementTarget)) * 100)}%"></i></div></div></div></div>
-  <div class="card"><div class="row between"><h3>Drinken</h3><button class="ghost small" data-a="sheet" data-s="water">Overzicht</button></div>
+      <div class="bar" style="margin-top:6px"><i style="width:${Math.min(100, (stats.movement / Math.max(1, stats.movementTarget)) * 100)}%"></i></div></div></div>
+    <div class="row between" style="margin-top:14px"><b>Gedronken?</b><button class="ghost small" data-a="sheet" data-s="water">Overzicht</button></div>
     <div class="drinks"><button data-a="water" data-v="150"><span aria-hidden="true">💧</span>+150 ml</button><button data-a="water" data-v="250"><span aria-hidden="true">💧💧</span>+250 ml</button><button data-a="water" data-v="500"><span aria-hidden="true">💧💧💧</span>+500 ml</button><button data-a="sheet" data-s="water"><span aria-hidden="true">✏️</span>Anders</button></div></div>
   ${fact ? factCard(fact, 'Weetje van vandaag') : ''}
-  <h2>Je dag</h2><div class="card"><ul class="tl">${acts.map((a) => tlRow(a, nowM)).join('')}</ul></div>`;
+  ${dayList(acts, nowM)}`;
+}
+function dayList(acts, nowM) {
+  const done = acts.filter((a) => a.status === 'afgerond' || a.status === 'overgeslagen');
+  const shown = ui.showDone ? acts : acts.filter((a) => !done.includes(a));
+  return `<div class="row between"><h2>Je dag</h2>${done.length ? `<button class="ghost small" data-a="show-done">${ui.showDone ? 'Verberg afgeronde' : `Toon afgeronde (${done.length})`}</button>` : ''}</div>
+  <div class="card">${shown.length ? `<ul class="tl">${shown.map((a) => tlRow(a, nowM)).join('')}</ul>` : '<p>Alles van vandaag is afgerond. Knap gedaan!</p>'}</div>`;
 }
 function cravingCard(acts, nowM) {
   const dinner = acts.find((a) => a.cat === 'avondeten'); if (!dinner || nowM < dinner.minutes - 30) return '';
@@ -254,7 +260,7 @@ function eatToday(acts) {
     <span class="eat-t">${X.fmt.time(a.minutes)}</span><span class="eat-e" aria-hidden="true">${SLOT_EMOJI[m.slot] || ''}</span>
     <button class="eat-b" data-a="sheet" data-s="recipe" data-id="${esc(r.id)}" data-meal="${esc(m.id)}"><b>${esc(r.name)}</b>
     <span>${r.items.map((i) => esc(X.shortQuantity(i.ing, i.g * m.portion))).join(' · ')}</span></button>
-    ${m.completed ? `<span class="eat-ok" aria-label="gegeten">${icon('check')}</span>` : ''}</li>`; }).join('')}</ul></div>`;
+    <button class="tick eat-tick" data-a="meal-done" data-id="${esc(m.id)}" data-v="${m.completed ? 0 : 1}" aria-label="${m.completed ? 'Markeer als niet gegeten' : 'Markeer als gegeten'}: ${esc(r.name)}">${m.completed ? icon('check') : ''}</button></li>`; }).join('')}</ul></div>`;
 }
 function ring(done, total) {
   const f = total ? done / total : 0; const c = 2 * Math.PI * 34;
@@ -290,8 +296,8 @@ function mealCard(m) {
   return `<div class="card meal"><div><span class="slot"><span aria-hidden="true">${SLOT_EMOJI[m.slot] || ''}</span> ${X.L.slot[m.slot]}</span><h3>${esc(r.name)}</h3><small>${portionText(m.portion)} · ≈ ${k} kcal · ${r.minutes} min</small>
   <ul class="ingr" aria-label="Wat je eet">${r.items.map((i) => `<li>${esc(X.shortQuantity(i.ing, i.g * m.portion))}</li>`).join('')}</ul></div>
   ${m.completed ? '<span class="pill ok">Gegeten</span>' : ''}
-  <div class="acts"><button class="small" data-a="sheet" data-s="recipe" data-id="${esc(r.id)}" data-meal="${esc(m.id)}">Bekijk recept</button>
-  ${m.completed ? `<button class="small" data-a="meal-done" data-id="${esc(m.id)}" data-v="0">Ongedaan maken</button>` : `<button class="small" data-a="replace" data-id="${esc(m.id)}">Andere maaltijd</button><button class="small" data-a="dislike" data-id="${esc(m.id)}">Dit lust ik niet</button><button class="small primary" data-a="meal-done" data-id="${esc(m.id)}" data-v="1">Maaltijd afgerond</button>`}</div></div>`;
+  <div class="acts">${m.completed ? '' : `<button class="small primary" data-a="meal-done" data-id="${esc(m.id)}" data-v="1">${icon('check')} Gegeten</button>`}<button class="small" data-a="sheet" data-s="recipe" data-id="${esc(r.id)}" data-meal="${esc(m.id)}">Recept</button>
+  ${m.completed ? `<button class="small" data-a="meal-done" data-id="${esc(m.id)}" data-v="0">Ongedaan maken</button>` : `<button class="small" data-a="replace" data-id="${esc(m.id)}">Iets anders</button>`}</div></div>`;
 }
 function menuToday() {
   const meals = St.mealsOn(St.todayKey());
@@ -503,12 +509,13 @@ function sheetHTML(s) {
       const n = info.n; const f = portion;
       return wrap(r.name, `<p>${info.labels.map((l) => `<span class="pill">${l}</span>`).join(' ')} <span class="pill">${r.minutes} min</span></p>
       ${meal ? `<p class="muted">${esc(X.fmt.dayTitle(X.fromKey(meal.dayKey)))} · ${portionText(portion)} per persoon</p>` : ''}
-      <div class="card"><table><tbody>${[['Energie', `${Math.round(n.kcal * f)} kcal`], ['Eiwit', `${X.fmt.num(n.protein * f)} g`], ['Koolhydraten', `${X.fmt.num(n.carbs * f)} g`], ['Vet', `${X.fmt.num(n.fat * f)} g`], ['Vezels', `${X.fmt.num(n.fiber * f)} g`]].map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</tbody></table>
-      <small>Schatting per persoon, berekend uit gemiddelde productwaarden per 100 g. Merken kunnen afwijken.</small></div>
       <h3>Ingrediënten${persons > 1 ? ` voor ${persons} personen` : ''}</h3><ul class="list">${r.items.map((i) => { const ing = X.ING[i.ing]; const g = i.g * portion * persons; return `<li><span>${esc(ing.name)}</span>${qty(ing, g)}</li>`; }).join('')}</ul>
       ${info.allergens.size ? `<p class="muted">Bevat: ${[...info.allergens].map((a) => X.L.allergen[a].toLowerCase()).join(', ')}</p>` : ''}
       <h3>Bereiding</h3><ol class="steps">${r.steps.map((st) => `<li>${esc(st)}</li>`).join('')}</ol>
-      ${meal && !meal.completed ? `<div class="row"><button class="small" data-a="replace" data-id="${esc(meal.id)}">Andere maaltijd</button><button class="small" data-a="dislike" data-id="${esc(meal.id)}">Dit lust ik niet</button><button class="small primary" data-a="meal-done" data-id="${esc(meal.id)}" data-v="1">Maaltijd afgerond</button></div>` : ''}`);
+      ${meal && !meal.completed ? `<div class="row"><button class="small" data-a="replace" data-id="${esc(meal.id)}">Andere maaltijd</button><button class="small" data-a="dislike" data-id="${esc(meal.id)}">Dit lust ik niet</button><button class="small primary" data-a="meal-done" data-id="${esc(meal.id)}" data-v="1">Gegeten</button></div>` : ''}
+      <h3>Voedingswaarde</h3>
+      <div class="card"><table><tbody>${[['Energie', `${Math.round(n.kcal * f)} kcal`], ['Eiwit', `${X.fmt.num(n.protein * f)} g`], ['Koolhydraten', `${X.fmt.num(n.carbs * f)} g`], ['Vet', `${X.fmt.num(n.fat * f)} g`], ['Vezels', `${X.fmt.num(n.fiber * f)} g`]].map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</tbody></table>
+      <small>Schatting per persoon, berekend uit gemiddelde productwaarden per 100 g. Merken kunnen afwijken.</small></div>`);
     }
     case 'water': {
       const key = St.todayKey(); const list = St.waterOn(key).slice().reverse();
@@ -626,6 +633,7 @@ const actions = {
   'ob-back': () => { ui.ob.step = Math.max(0, ui.ob.step - 1); ui.ob.err = []; render(); scrollTo(0, 0); },
   tab: (d) => { ui.tab = d.v; history.replaceState(null, '', `#${d.v}`); closeSheet(); render(); scrollTo(0, 0); },
   print: () => window.print(),
+  'show-done': () => { ui.showDone = !ui.showDone; rerender(); },
   'trek-timer': (d, el) => {
     clearInterval(ui.trekT); let left = 600; const out = document.getElementById('trek-timer'); if (el) { el.disabled = true; el.textContent = 'Loopt…'; }
     ui.trekT = setInterval(() => {

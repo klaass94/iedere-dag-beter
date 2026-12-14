@@ -1,0 +1,77 @@
+# Bouwt de app op een Mac van GitHub, draait de tests en maakt een (niet-ondertekend) .ipa-bestand.
+# Dat .ipa installeer je vanaf Windows met Sideloadly of AltStore (zie README, "Alleen Windows").
+name: iOS build en tests
+
+# Alleen handmatig starten (tab Actions › Run workflow): macOS-minuten zijn schaars.
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Nieuwste Xcode 16 kiezen
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_16*.app | sort -V | tail -n 1)
+          echo "Gebruik $XCODE"
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+
+      - name: Simulator kiezen
+        id: sim
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          data = json.load(sys.stdin)["devices"]
+          ios = sorted((k for k in data if "iOS" in k), reverse=True)
+          for runtime in ios:
+              for d in data[runtime]:
+                  if d["name"].startswith("iPhone"):
+                      print(d["udid"]); sys.exit(0)
+          ')
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+
+      - name: Tests draaien
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project IedereDagBeter.xcodeproj \
+            -scheme IedereDagBeter \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
+            CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee test.log
+
+      - name: Niet-ondertekend .ipa bouwen
+        if: success() || failure()
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project IedereDagBeter.xcodeproj \
+            -scheme IedereDagBeter \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            2>&1 | tee build.log
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/IedereDagBeter.app Payload/
+          zip -qr IedereDagBeter.ipa Payload
+
+      - name: Foutmeldingen samenvatten
+        if: failure()
+        run: grep -hE "error:|failed|✘" test.log build.log 2>/dev/null | sort -u | head -n 200 > fouten.txt || true
+
+      - name: Resultaten uploaden
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: IedereDagBeter
+          path: |
+            IedereDagBeter.ipa
+            test.log
+            build.log
+            fouten.txt
+          if-no-files-found: ignore

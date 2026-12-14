@@ -186,3 +186,6 @@ svg{flex:none}
   #sheet>div{max-height:none;overflow:visible;box-shadow:none;border-radius:0;padding:0;background:#fff}
   .g-sec,.g-goals div{box-shadow:none;border:1px solid #ccc}
 }
+.timer{display:flex;align-items:center;gap:12px;margin-top:8px}
+#trek-timer{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;min-width:86px}
+.craving-btn{background:light-dark(#eef0fb,#1f2436)}

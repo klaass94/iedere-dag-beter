@@ -228,6 +228,7 @@ function today() {
     <div class="later-row"><button data-a="later" data-id="${esc(focus.id)}" data-v="15">Over 15 min</button><button data-a="later" data-id="${esc(focus.id)}" data-v="30">Over 30 min</button><button class="ghost" data-a="sheet" data-s="activity" data-id="${esc(focus.id)}">Meer</button></div>`
     : '<p>Alles voor vandaag staat erop. Rustig aan doen en op tijd naar bed.</p>'}</div>
   ${eatToday(acts)}
+  ${cravingCard(acts, nowM)}
   <div class="card"><div class="row">
     ${ring(stats.completed, stats.planned)}
     <div class="grow"><b>${stats.completed} van ${stats.planned} onderdelen</b>
@@ -238,6 +239,10 @@ function today() {
     <div class="drinks"><button data-a="water" data-v="150"><span aria-hidden="true">💧</span>+150 ml</button><button data-a="water" data-v="250"><span aria-hidden="true">💧💧</span>+250 ml</button><button data-a="water" data-v="500"><span aria-hidden="true">💧💧💧</span>+500 ml</button><button data-a="sheet" data-s="water"><span aria-hidden="true">✏️</span>Anders</button></div></div>
   ${fact ? factCard(fact, 'Weetje van vandaag') : ''}
   <h2>Je dag</h2><div class="card"><ul class="tl">${acts.map((a) => tlRow(a, nowM)).join('')}</ul></div>`;
+}
+function cravingCard(acts, nowM) {
+  const dinner = acts.find((a) => a.cat === 'avondeten'); if (!dinner || nowM < dinner.minutes - 30) return '';
+  return `<button class="card guide-btn craving-btn" data-a="sheet" data-s="trek"><span class="mi-icon" aria-hidden="true">🌙</span><span class="grow"><b>Ik heb trek</b><br><small>Zin om te snoepen of jezelf vol te eten? Tik hier, dan helpt de app je erdoorheen.</small></span><span class="chev" aria-hidden="true">›</span></button>`;
 }
 /** Alles wat je vandaag eet, met tijden en aantallen, in één blok. */
 function eatToday(acts) {
@@ -458,6 +463,7 @@ function guide() {
   ${sec('😴', 'Slapen', ['Elke dag rond dezelfde tijd naar bed en op.', 'Een half uur voor het slapen geen scherm meer.', 'Slecht geslapen? Dan is trek de volgende dag normaal. Houd je gewoon aan het schema.'])}
   ${sec('⚖️', 'Wegen', ['<b>Eén keer per week</b>, op ' + weigh + '.', 'Weeg je \'s ochtends, na het toilet en voor het ontbijt, op dezelfde weegschaal.', 'Je gewicht schommelt per dag 1 tot 2 kilo door vocht. Dat zegt niets. Kijk naar de lijn over weken.',
     plan.mode === 'gradualLoss' ? 'Verwacht tempo: ongeveer <b>' + X.fmt.num(plan.perWeek, 2) + ' kg per week</b>. Langzaam afvallen houd je beter vol.' : 'Je plan is gericht op gezond eten op onderhoudsniveau.'])}
+  ${sec('🌙', 'Trek in de avond', ['Eet overdag genoeg en sla geen maaltijd over. Wie overdag te weinig eet, krijgt \'s avonds juist trek.', 'Je hebt elke dag een <b>gepland avondtussendoortje</b>. Eet dat rustig op; daarna is de keuken dicht.', 'Haal geen snoep, chips en koek in huis. Wat er niet is, kun je ook niet pakken. De boodschappenlijst helpt daarbij.', 'Poets na je avondtussendoortje je tanden. Dat is een duidelijk signaal: klaar met eten.', 'Trek? Tik op Vandaag op <b>"Ik heb trek"</b>. Drink water, wacht 10 minuten en kies dan.', 'Vaak eetbuien met het gevoel dat je de controle verliest? Bespreek het met je huisarts. Daar is goede hulp voor.'])}
   ${sec('🧭', 'Moeilijke dag?', ['Eén dag maakt geen verschil. De weken samen wel.', 'Pak het bij de volgende maaltijd gewoon weer op.', 'Vul \'s avonds de reflectie in: wat ging goed, wat kan morgen anders?'])}
   ${sec('🪜', 'Fases', X.PHASES.map((f) => `<b>${f.id}. ${esc(f.name)}</b>${f.id === p.phase ? ' <span class="pill ok">nu</span>' : ''}: ${esc(f.text)}`).concat(['Volg je de planning een paar weken voor 70% of meer, dan stelt de app de volgende fase voor. Jij beslist.']))}
   ${sec('📱', 'Waar vind je wat?', ['<b>Vandaag:</b> wat je nu doet, je eten van vandaag en je dagplanning.', '<b>Mijn menu:</b> weekmenu, boodschappenlijst, voorraad en recepten.', '<b>Voortgang:</b> gewicht, drinken, bewegen en slaap.', '<b>Gewoontes:</b> je fase en wat je deze week volhoudt.', '<b>Meer:</b> instellingen, herinneringen en back-up.'])}
@@ -554,6 +560,21 @@ function sheetHTML(s) {
       <div class="card"><h3>Alles verwijderen</h3><p>Wist al je gegevens uit deze app. Dit kan niet ongedaan worden gemaakt.</p><button class="danger" data-a="delete-all">Alle gegevens verwijderen</button></div>`);
     case 'import': return wrap('Back-up terugzetten', `<p>Kies een back-upbestand (.json) van iedere dag beter. Je huidige gegevens worden vervangen.</p><input type="file" accept="application/json,.json" id="import-file" aria-label="Back-upbestand"><p class="err" id="import-err"></p>`);
     case 'gids': return wrap('Spelregels en startplan', guide());
+    case 'trek': {
+      const key = St.todayKey(); const eve = St.mealsOn(key).find((m) => m.evening); const evR = eve && X.REC[eve.recipeId];
+      const cs = St.cravingStats(7);
+      return wrap('Ik heb trek', `<p>Goed dat je even stopt. Trek komt in golven en zakt meestal binnen 10 tot 20 minuten weer.</p>
+      <div class="g-sec"><h3><span aria-hidden="true">1️⃣</span> Even pauze</h3><p>Drink een groot glas water of zet thee. Start daarna de timer en wacht 10 minuten.</p>
+        <div class="timer"><span id="trek-timer" aria-live="polite">10:00</span><button class="primary" data-a="trek-timer">Start 10 minuten</button></div></div>
+      <div class="g-sec"><h3><span aria-hidden="true">2️⃣</span> Honger of zin?</h3>
+        <p><b>Echte honger</b> komt langzaam op en alles is goed. ${evR && !eve.completed ? `Eet dan je avondtussendoortje: <b>${esc(evR.name.toLowerCase())}</b>. Dat is ervoor bedoeld.` : 'Neem dan een stuk fruit, een kom magere kwark of een gekookt ei.'}</p>
+        <p><b>Zin</b> komt plotseling, en je wilt iets specifieks (chips, snoep, koek). Zoek dan afleiding:</p>
+        <ul><li>Maak een korte wandeling, ook al is het maar een rondje om het huis.</li><li>Poets je tanden: de keuken is dicht.</li><li>Neem een douche of ga even iets anders doen in een andere kamer.</li><li>Bel of app iemand.</li></ul></div>
+      <div class="g-sec"><h3><span aria-hidden="true">3️⃣</span> Toch gegeten?</h3><p>Geen ramp en geen reden om op te geven. Niet compenseren: morgen gewoon ontbijten volgens plan. Eén avond maakt het verschil niet.</p></div>
+      <div class="row" style="margin-top:12px"><button class="primary grow" data-a="craving" data-v="over">De trek is over 💪</button><button class="grow" data-a="craving" data-v="gegeten">Ik heb toch gegeten</button></div>
+      ${cs.over || cs.gegeten ? `<p class="muted" style="margin-top:10px">Afgelopen 7 dagen: ${cs.over}× trek doorstaan${cs.gegeten ? `, ${cs.gegeten}× toch gegeten` : ''}.</p>` : ''}
+      <p class="muted" style="margin-top:10px">Heb je vaak eetbuien waarbij je het gevoel hebt de controle te verliezen? Dan is dat geen kwestie van wilskracht. Bespreek het met je huisarts; die kan je verwijzen naar een diëtist of psycholoog die je hierbij helpt.</p>`);
+    }
     case 'about': return wrap('Over deze app', `<p><b>Iedere dag beter</b> helpt je met structuur: eten, drinken, bewegen, slapen en kleine gewoontes. Volledig offline en zonder account.</p>
       <div class="card"><h3>Berekeningen</h3><p>Ruststofwisseling volgens Mifflin-St Jeor, met een activiteitsfactor. Een voorzichtig tekort van maximaal 500 kcal en 20%, nooit onder je ruststofwisseling of 1200/1500 kcal. Bij zwangerschap, eetproblemen, relevante aandoeningen of medicatie verwijst de app naar je huisarts of diëtist.</p></div>
       <div class="card"><h3>Voedingswaarden</h3><p>Indicatieve gemiddelden per 100 gram, gebaseerd op NEVO- en etiketwaarden, afgerond. Alle receptwaarden zijn berekende schattingen. <a href="https://nevo-online.rivm.nl" target="_blank" rel="noopener">NEVO-online (RIVM)</a></p></div>
@@ -605,6 +626,16 @@ const actions = {
   'ob-back': () => { ui.ob.step = Math.max(0, ui.ob.step - 1); ui.ob.err = []; render(); scrollTo(0, 0); },
   tab: (d) => { ui.tab = d.v; history.replaceState(null, '', `#${d.v}`); closeSheet(); render(); scrollTo(0, 0); },
   print: () => window.print(),
+  'trek-timer': (d, el) => {
+    clearInterval(ui.trekT); let left = 600; const out = document.getElementById('trek-timer'); if (el) { el.disabled = true; el.textContent = 'Loopt…'; }
+    ui.trekT = setInterval(() => {
+      left--; const o = document.getElementById('trek-timer'); if (!o) { clearInterval(ui.trekT); return; }
+      o.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+      if (left <= 0) { clearInterval(ui.trekT); o.textContent = 'Klaar! Hoe is de trek nu?'; }
+    }, 1000);
+    if (out) out.textContent = '10:00';
+  },
+  craving: (d) => { St.logCraving(d.v); clearInterval(ui.trekT); closeSheet(); toast(d.v === 'over' ? 'Knap gedaan. Dat telt!' : 'Geen ramp. Morgen gewoon verder volgens plan.'); rerender(); },
   'fix-conflicts': () => { St.replaceConflicting(); toast('Maaltijden vervangen'); rerender(); },
   menutab: (d) => { ui.menuTab = d.v; rerender(); },
   week: (d) => { ui.week = +d.v; rerender(); },
@@ -712,7 +743,7 @@ document.addEventListener('click', (e) => {
   if (e.target.id === 'sheet') { closeSheet(); return; }
   if (!el || el.tagName === 'INPUT') return;
   e.preventDefault();
-  actions[el.dataset.a]?.(el.dataset);
+  actions[el.dataset.a]?.(el.dataset, el);
 });
 document.addEventListener('change', (e) => {
   const el = e.target;

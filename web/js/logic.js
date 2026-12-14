@@ -118,6 +118,8 @@ export const kcal = (r) => recipeInfo(r).n.kcal;
 // Vaste basis per maaltijd ("ik ontbijt altijd met skyr", "ik lunch altijd met brood").
 const uses = (r, ids) => r.items.some((i) => ids.includes(i.ing));
 export const hasFruit = (r) => r.items.some((i) => ING[i.ing]?.category === 'fruit');
+/** Vullend tussendoortje (zuivel of ei): geschikt voor de avond. */
+export const isFillingSnack = (r) => r.items.some((i) => ['zuivel'].includes(ING[i.ing]?.category) || i.ing === 'ei');
 export const isSoup = (r) => /soep/i.test(r.name) || r.items.some((i) => i.ing === 'bouillon');
 const usesCat = (r, cat) => r.items.some((i) => ING[i.ing]?.category === cat);
 export const BASES = {
@@ -344,17 +346,27 @@ export function generateWeek(weekStart, calorieTarget, prefs, seed) {
     let remaining = target - meals.reduce((s, m) => s + kcal(REC[m.recipeId]) * m.portion, 0);
     const snackPool = candidates('tussendoor', prefs);
     let si = 0;
-    // Elke dag minstens één tussendoortje met fruit (richtlijn: 2 porties fruit per dag).
-    while ((remaining >= 80 || si === 0) && si < 3 && snackPool.length) {
+    // 1) Elke dag een tussendoortje met fruit (richtlijn: 2 porties fruit per dag).
+    // 2) Een vast, gepland avondtussendoortje met eiwit: dat helpt tegen trek en eetbuien in de avond.
+    // 3) Is er nog ruimte, dan een extra tussendoortje overdag.
+    while (si < 3 && snackPool.length && (si <= 1 || remaining >= 80)) {
+      const evening = si === 1;
       let fit = snackPool.filter((r) => kcal(r) <= Math.max(remaining, 80) + 60 && !meals.some((m) => m.recipeId === r.id));
-      const fruit = fit.filter(hasFruit);
+      const fruit = fit.filter(hasFruit); const filling = fit.filter(isFillingSnack);
       if (si === 0 && fruit.length) fit = fruit;
+      if (evening && filling.length) fit = filling;
       if (!fit.length) break;
       const snack = best(fit, rand, (r) => -(usage[r.id] || 0) * 0.8 + (recipeInfo(r).kinds.has('plantaardig') ? 0.2 : 0));
-      meals.push({ slot: 'tussendoor', index: si, recipeId: snack.id, portion: 1 });
+      meals.push({ slot: 'tussendoor', index: si, recipeId: snack.id, portion: 1, ...(evening ? { evening: true } : {}) });
       usage[snack.id] = (usage[snack.id] || 0) + 1;
       snack.items.forEach((it) => weekIng.add(it.ing));
       remaining -= kcal(snack); si++;
+    }
+    // Nog ver onder het dagdoel (hoog doel)? Dan lunch en avondeten toch wat groter maken, zodat je niet te weinig eet.
+    for (let guard = 0; remaining > target * 0.1 && guard < 8; guard++) {
+      const grow = meals.filter((m) => (m.slot === 'lunch' || m.slot === 'avondeten') && m.portion < PORTION.max).sort((a, b) => a.portion - b.portion)[0];
+      if (!grow) break;
+      const next = Math.min(PORTION.max, grow.portion + PORTION.step); remaining -= kcal(REC[grow.recipeId]) * (next - grow.portion); grow.portion = next;
     }
     days.push({ dayKey: dayKey(date), meals });
   }
@@ -577,9 +589,14 @@ export function planDay(key, r, meals, o) {
   for (const [slot, time] of [['ontbijt', t.breakfast], ['lunch', t.lunch], ['avondeten', t.dinner]]) {
     for (const m of meals.filter((x) => x.slot === slot)) add(`${slot}-${m.index}`, time, `${L.slot[slot]}: ${m.name}`, 'Neem rustig de tijd om te eten.', slot, { mealId: m.id });
   }
-  const snacks = meals.filter((m) => m.slot === 'tussendoor').sort((a, b) => a.index - b.index);
+  const all = meals.filter((m) => m.slot === 'tussendoor').sort((a, b) => a.index - b.index);
+  const snacks = all.filter((m) => !m.evening);
   const sTimes = snacks.length >= 2 ? [round5((t.breakfast + t.lunch) / 2), round5((t.lunch + t.dinner) / 2)] : [round5((t.lunch + t.dinner) / 2)];
   snacks.slice(0, sTimes.length).forEach((s, i) => add(`tussendoor-${s.index}`, sTimes[i], `Tussendoortje: ${s.name}`, 'Een klein, gezond tussendoortje.', 'tussendoor', { mealId: s.id }));
+  for (const s of all.filter((m) => m.evening)) {
+    const when = round5(Math.max(t.dinner + 60, Math.min(t.dinner + 150, bed - 75)));
+    add(`tussendoor-${s.index}`, when, `Avondtussendoortje: ${s.name}`, 'Dit is gepland, dus eet het rustig en met aandacht op. Daarna is de keuken dicht.', 'tussendoor', { mealId: s.id });
+  }
   movementSessions(o.movementMinutes, r, t.lunch, t.dinner, o.limitation).forEach((s, i) => add(`bewegen-${i}`, s.minutes, s.title, s.detail, 'bewegen', { movementMinutes: s.duration }));
   if (o.prepDay) add('weekvoorbereiding', round5(Math.max(r.wake + 150, 600)), 'Weekvoorbereiding', 'Bekijk je week, keur het nieuwe weekmenu goed en controleer je boodschappenlijst.', 'weekvoorbereiding');
   if (o.reflection) add('reflectie', bed - 90, 'Avondreflectie', 'Drie korte vragen over je dag. Kost ongeveer een minuut.', 'reflectie');

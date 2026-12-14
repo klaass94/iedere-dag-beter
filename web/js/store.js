@@ -63,7 +63,7 @@ export function generateMenu(wk, approved = false) {
       const id = `${d.dayKey}-${m.slot}-${m.index}`;
       const prev = old.find((o) => o.id === id);
       if (prev?.completed) { meals.push(prev); continue; }
-      meals.push({ id, dayKey: d.dayKey, slot: m.slot, index: m.index, recipeId: m.recipeId, portion: m.portion, completed: false });
+      meals.push({ id, dayKey: d.dayKey, slot: m.slot, index: m.index, recipeId: m.recipeId, portion: m.portion, completed: false, ...(m.evening ? { evening: true } : {}) });
     }
   }
   S.menus[wk] = { approved: approved || !!existing?.approved, warnings: gen.warnings, meals, created: Date.now() };
@@ -186,7 +186,7 @@ export function ensureDays() {
 export function buildDay(key) {
   const p = S.profile; const date = X.fromKey(key);
   const r = X.rhythm(p, date);
-  const meals = mealsOn(key).map((m) => ({ id: m.id, slot: m.slot, index: m.index, name: X.REC[m.recipeId]?.name.toLowerCase() || 'maaltijd' }));
+  const meals = mealsOn(key).map((m) => ({ id: m.id, slot: m.slot, index: m.index, evening: !!m.evening, name: X.REC[m.recipeId]?.name.toLowerCase() || 'maaltijd' }));
   const planned = X.planDay(key, r, meals, {
     waterTargetMl: p.waterTargetMl, movementMinutes: movementTarget(), weighDay: X.isoWeekday(date) === (p.weighWeekday || 1),
     prepDay: X.isoWeekday(date) === (p.prepWeekday || 7), reflection: p.reflectionEnabled !== false, limitation: !!p.limitation,
@@ -379,4 +379,13 @@ export function deleteAll() {
   S = blank();
   try { localStorage.removeItem(KEY); } catch { /* niets */ }
   listeners.forEach((f) => f());
+}
+
+// ---------- Trek in de avond ----------
+/** result: 'over' (trek ging voorbij) of 'gegeten' (toch gegeten — geen oordeel, alleen om patronen te zien). */
+export function logCraving(result) { S.cravings ||= {}; (S.cravings[todayKey()] ||= []).push({ at: X.nowMinutes(new Date()), result }); save(); }
+export function cravingStats(days = 7) {
+  const out = { over: 0, gegeten: 0 }; const t = today();
+  for (let i = 0; i < days; i++) for (const c of S.cravings?.[X.dayKey(X.addDays(t, -i))] || []) out[c.result] = (out[c.result] || 0) + 1;
+  return out;
 }

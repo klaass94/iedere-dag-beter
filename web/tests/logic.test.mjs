@@ -253,11 +253,28 @@ test('Elke dag fruit in het menu', () => {
 test('Realistische porties: ontbijt hoogstens 1¼, dag blijft boven de ondergrens', () => {
   const p = prefs({ simple: true, bases: { ontbijt: 'skyr', lunch: 'brood' } });
   for (let seed = 1; seed < 6; seed++) for (const d of X.generateWeek(monday, 2370, p, seed).days) {
-    for (const m of d.meals) if (X.MAX_PORTION[m.slot]) assert.ok(m.portion <= X.MAX_PORTION[m.slot], `${m.slot} ${m.portion}`);
+    for (const m of d.meals) assert.ok(m.slot === 'ontbijt' ? m.portion <= 1.25 : m.portion <= 2, `${m.slot} ${m.portion}`);
     const total = d.meals.reduce((s, m) => s + X.kcal(X.REC[m.recipeId]) * m.portion, 0);
     assert.ok(total >= 1900, `${d.dayKey}: ${Math.round(total)} kcal`);
     const skyr = d.meals.find((m) => m.slot === 'ontbijt'); const g = X.REC[skyr.recipeId].items.find((i) => i.ing === 'skyr').g * skyr.portion;
     assert.ok(g <= 250, `${g} g skyr`);
   }
   assert.equal(X.measureText('skyr', 250), '1 kom');
+});
+
+test('Avond: vast, vullend avondtussendoortje dat ook in de dagplanning staat', () => {
+  const p = prefs({ simple: true, bases: { ontbijt: 'skyr', lunch: 'brood' } });
+  for (const kcal of [1800, 2370]) for (const d of X.generateWeek(monday, kcal, p, 2).days) {
+    const eve = d.meals.filter((m) => m.evening);
+    assert.equal(eve.length, 1, `${d.dayKey} ${kcal}`);
+    assert.ok(X.isFillingSnack(X.REC[eve[0].recipeId]), eve[0].recipeId);
+  }
+  const r = { wake: 420, bed: 1380, workday: true, lunchStart: 750, workEnd: 1020 };
+  const meals = [{ id: 'o', slot: 'ontbijt', index: 0, name: 'o' }, { id: 'l', slot: 'lunch', index: 0, name: 'l' }, { id: 'a', slot: 'avondeten', index: 0, name: 'a' },
+    { id: 's0', slot: 'tussendoor', index: 0, name: 'appel' }, { id: 's1', slot: 'tussendoor', index: 1, name: 'kwark', evening: true }, { id: 's2', slot: 'tussendoor', index: 2, name: 'peer' }];
+  const day = X.planDay('2026-12-14', r, meals, { waterTargetMl: 1500, movementMinutes: 20, reflection: true });
+  const snacks = day.filter((a) => a.cat === 'tussendoor');
+  assert.equal(snacks.length, 3, 'alle drie de tussendoortjes staan in de planning');
+  const eve = snacks.find((a) => a.mealId === 's1'); const dinner = day.find((a) => a.cat === 'avondeten');
+  assert.ok(eve.minutes > dinner.minutes && eve.minutes < 1380, `avond om ${eve.minutes}`);
 });

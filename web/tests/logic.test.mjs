@@ -228,3 +228,15 @@ test('Huishoudmaten: aantallen naast grammen', () => {
   assert.equal(X.quantityText(X.ING.melk, 150), '1 glas (150 ml)');
   for (const r of Object.values(X.REC)) for (const i of r.items) for (const p of [0.75, 1, 1.5, 2]) assert.ok(X.shortQuantity(i.ing, i.g * p), `${r.id}/${i.ing}`);
 });
+
+test('Gewoon en vertrouwd: geen quinoa, tofu of hummus, wel genoeg variatie', () => {
+  const p = prefs({ simple: true, bases: { ontbijt: 'skyr', lunch: 'brood' } });
+  const menu = X.generateWeek(monday, 2000, p, 3);
+  const all = menu.days.flatMap((d) => d.meals.map((m) => X.REC[m.recipeId]));
+  for (const r of all) assert.ok(!X.isUncommon(r), r.id);
+  for (const slot of ['ontbijt', 'lunch', 'avondeten']) assert.ok(new Set(menu.days.map((d) => d.meals.find((m) => m.slot === slot).recipeId)).size >= 5, slot);
+  assert.deepEqual(X.conflicts(['diner-quinoabowl'].filter((id) => X.REC[id]), p), ['diner-quinoabowl'].filter((id) => X.REC[id]));
+  // Niets meer over (bijv. veganistisch + alleen skyr)? Dan valt de app terug in plaats van leeg te blijven.
+  const strict = X.generateWeek(monday, 2000, prefs({ simple: true, diets: ['veganistisch'] }), 3);
+  assert.equal(strict.days[0].meals.filter((m) => m.slot === 'avondeten').length, 1);
+});

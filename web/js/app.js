@@ -35,7 +35,7 @@ const defaults = () => ({
   name: '', birthDate: '1985-01-01', sex: 'vrouw', heightCm: '', startWeightKg: '', targetWeightKg: '', targetDate: '',
   workType: 'zittend', workdays: [1, 2, 3, 4, 5], workStart: 510, workEnd: 1020, lunchStart: 750, lunchDuration: 30,
   wake: 420, bed: 1380, freeWake: 480, freeBed: 1410, activityLevel: 'licht', movementGoal: 30, limitation: false,
-  allergens: [], diets: [], dislikedIngredients: [], dislikedRecipes: [], maxCookMinutes: 30, persons: 1, baseOntbijt: '', baseLunch: '',
+  allergens: [], diets: [], dislikedIngredients: [], dislikedRecipes: [], maxCookMinutes: 30, persons: 1, baseOntbijt: '', baseLunch: '', simpleKitchen: false,
   pregnant: false, eatingDisorder: false, condition: false, medication: false, fluidRestriction: false,
   weighWeekday: 1, prepWeekday: 7, reflectionEnabled: true, theme: 'systeem',
 });
@@ -91,6 +91,7 @@ const sections = {
   food: (d) => `
     <label>Allergieën en intoleranties</label>${chips('allergens', Object.entries(X.L.allergen), d.allergens)}
     <label>Eetwijze</label>${chips('diets', Object.entries(X.L.diet), d.diets)}
+    <div class="card soft" style="margin-top:12px">${toggle('simpleKitchen', '<b>Gewoon en vertrouwd</b><br><small>Alleen recepten met alledaagse ingrediënten: aardappels, groente, vlees of vis, brood met kaas of ei. Geen quinoa, chiazaad, tofu, hummus, wraps en dergelijke.</small>', d.simpleKitchen)}</div>
     <div class="grid2">${field('baseOntbijt', 'Mijn ontbijt is altijd met', select('baseOntbijt', [['', 'Wisselend'], ...Object.entries(X.BASES.ontbijt).map(([k, [l]]) => [k, l])], d.baseOntbijt || ''))}
     ${field('baseLunch', 'Mijn lunch is altijd met', select('baseLunch', [['', 'Wisselend'], ...Object.entries(X.BASES.lunch).map(([k, [l]]) => [k, l])], d.baseLunch || ''))}</div>
     <details style="margin-top:10px"><summary>Producten die ik niet lust (${d.dislikedIngredients.length})</summary>

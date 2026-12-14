@@ -136,14 +136,19 @@ export function prefsFrom(p) {
   return {
     allergens: p.allergens || [], diets: p.diets || [], dislikedIngredients: p.dislikedIngredients || [],
     dislikedRecipes: p.dislikedRecipes || [], maxCookMinutes: p.maxCookMinutes ?? 30,
-    bases: { ontbijt: p.baseOntbijt || '', lunch: p.baseLunch || '' },
+    bases: { ontbijt: p.baseOntbijt || '', lunch: p.baseLunch || '' }, simple: !!p.simpleKitchen,
   };
 }
+/** "Gewoon en vertrouwd": recepten met deze minder alledaagse ingrediënten worden overgeslagen. */
+export const UNCOMMON = new Set(['chiazaad', 'lijnzaad', 'quinoa', 'couscous', 'tempeh', 'tofu', 'edamame', 'mango', 'avocado', 'hummus', 'pesto', 'kokosmelk', 'sojadrink', 'sojayoghurt', 'sojasaus', 'volkorennoedels', 'pitabroodje', 'volkorenwrap', 'feta', 'rucola', 'zoeteaardappel', 'kikkererwten', 'zwartebonen', 'linzen', 'rodelinzen', 'wokgroenten']);
+export const isUncommon = (r) => r.items.some((i) => UNCOMMON.has(i.ing));
 const baseTest = (slot, prefs) => BASES[slot]?.[prefs.bases?.[slot]]?.[1];
-export function isAllowed(r, prefs, ignoreBase = false) {
+/** relax 1: vaste basis loslaten; relax 2: ook "gewoon en vertrouwd" loslaten. */
+export function isAllowed(r, prefs, relax = 0) {
   const info = recipeInfo(r);
-  const test = !ignoreBase && baseTest(r.slot, prefs);
+  const test = relax < 1 && baseTest(r.slot, prefs);
   if (test && !test(r)) return false;
+  if (relax < 2 && prefs.simple && isUncommon(r)) return false;
   if (prefs.allergens.some((a) => info.allergens.has(a))) return false;
   const excluded = new Set(prefs.diets.flatMap((d) => DIET_EXCLUDES[d] || []));
   if ([...info.kinds].some((k) => excluded.has(k))) return false;
@@ -152,14 +157,14 @@ export function isAllowed(r, prefs, ignoreBase = false) {
   return true;
 }
 /** Past de vaste basis niet bij allergieën/dieet/kooktijd, dan valt de app terug op alle toegestane recepten. */
-export const baseUnavailable = (slot, prefs) => !!baseTest(slot, prefs) && !RECIPES.some((r) => r.slot === slot && isAllowed(r, prefs));
+export const relaxLevel = (slot, prefs) => [0, 1, 2].find((lv) => RECIPES.some((r) => r.slot === slot && isAllowed(r, prefs, lv))) ?? 2;
+export const baseUnavailable = (slot, prefs) => !!baseTest(slot, prefs) && relaxLevel(slot, prefs) >= 1;
 export function candidates(slot, prefs, extra = 0) {
-  let allowed = RECIPES.filter((r) => r.slot === slot && isAllowed(r, prefs));
-  if (!allowed.length && baseTest(slot, prefs)) allowed = RECIPES.filter((r) => r.slot === slot && isAllowed(r, prefs, true));
+  const allowed = RECIPES.filter((r) => r.slot === slot && isAllowed(r, prefs, relaxLevel(slot, prefs)));
   const inTime = allowed.filter((r) => r.minutes <= prefs.maxCookMinutes + extra);
   return inTime.length ? inTime : allowed;
 }
-export const conflicts = (ids, prefs) => ids.filter((id) => !REC[id] || !isAllowed(REC[id], prefs, baseUnavailable(REC[id].slot, prefs)));
+export const conflicts = (ids, prefs) => ids.filter((id) => !REC[id] || !isAllowed(REC[id], prefs, relaxLevel(REC[id].slot, prefs)));
 
 // ---------- Energie en plan ----------
 export function age(birthDate, now = new Date()) {

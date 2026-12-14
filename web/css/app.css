@@ -169,3 +169,20 @@ svg{flex:none}
 .eat-b:focus-visible{outline:3px solid var(--orange);outline-offset:2px;border-radius:6px}
 .eat-list li.done b{text-decoration:line-through;color:var(--muted)}
 .eat-ok{color:var(--green);padding-top:2px}
+/* Spelregels */
+.g-goals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0 4px}
+.g-goals div{background:var(--card);border-radius:14px;padding:10px 6px;text-align:center;box-shadow:var(--shadow)}
+.g-goals b{display:block;font-size:18px;color:var(--green)}
+.g-goals small{font-size:12px}
+.g-sec{background:var(--card);border-radius:var(--r);padding:14px 16px;margin:12px 0;box-shadow:var(--shadow);break-inside:avoid}
+.g-sec h3{font-size:17px;margin:0 0 6px}
+.g-sec ul{margin:0;padding-left:20px}
+.g-sec li{margin:5px 0;line-height:1.45}
+.guide-btn{width:100%;display:flex;gap:12px;align-items:center;text-align:left;font-weight:400;color:inherit;background:var(--card)}
+@media print{
+  body{background:#fff;color:#000}
+  #app,#tabs,#toast,.no-print,#sheet .bar-top button,.grab{display:none!important}
+  #sheet{position:static;background:none;display:block;backdrop-filter:none}
+  #sheet>div{max-height:none;overflow:visible;box-shadow:none;border-radius:0;padding:0;background:#fff}
+  .g-sec,.g-goals div{box-shadow:none;border:1px solid #ccc}
+}

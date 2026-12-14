@@ -213,6 +213,7 @@ function today() {
   const banners = [];
   const ms = Object.entries(S().milestones).filter(([, k]) => k === key);
   ms.forEach(([k]) => banners.push(`<div class="card soft"><b>${icon('star')} ${esc(X.MILESTONES[k][0])}</b><p>${esc(X.MILESTONES[k][1])}</p></div>`));
+  if (X.daysBetween(X.fromKey(P().programStart || key), new Date()) < 14) banners.push(`<button class="card guide-btn" data-a="sheet" data-s="gids"><span class="mi-icon" aria-hidden="true">📋</span><span class="grow"><b>Spelregels en startplan</b><br><small>Alles op één plek: hoe je begint, wat je doet en tips.</small></span><span class="chev" aria-hidden="true">›</span></button>`);
   const bad = St.conflictingMeals().length;
   if (bad) banners.push(`<div class="card warn"><b>${bad === 1 ? '1 geplande maaltijd past' : `${bad} geplande maaltijden passen`} niet meer bij je voorkeuren</b><p>Bijvoorbeeld door een gewijzigde instelling of een nieuwe versie van de app.</p><button class="small primary" data-a="fix-conflicts">Nu vervangen</button></div>`);
   if (St.phaseAdvanceSuggested()) banners.push(`<div class="card soft"><b>Klaar voor de volgende fase?</b><p>Je volgt je planning goed. Je kunt door naar fase ${P().phase + 1}: ${esc(X.phase(P().phase + 1).name)}. Alleen als jij dat wilt.</p><button class="small" data-a="tab" data-v="gewoontes">Bekijken</button></div>`);
@@ -422,9 +423,51 @@ function habits() {
   <p class="muted">Elke dag komt er één weetje bij. De bibliotheek bevat ${FACTS.length} weetjes uit betrouwbare bronnen.</p>`;
 }
 
+// ---------- Spelregels: alles op één plek ----------
+function guide() {
+  const p = P(); const key = St.todayKey(); const st = St.dayStats(key);
+  const plan = X.makePlan(X.planInput(p, St.currentWeight()));
+  const kcal = p.calorieTarget || plan.calorieTarget; const water = X.fmt.num((p.waterTargetMl || plan.water) / 1000, 2);
+  const move = st.movementTarget || X.dailyMovement(p.activityLevel, p.movementGoal, 1, 0);
+  const weigh = WD_LONG[p.weighWeekday] || 'maandag'; const prep = WD_LONG[p.prepWeekday] || 'zondag';
+  const sec = (emo, title, items) => `<section class="g-sec"><h3><span aria-hidden="true">${emo}</span> ${title}</h3><ul>${items.map((i) => `<li>${i}</li>`).join('')}</ul></section>`;
+  return `<p class="muted">Alles wat je moet weten op één plek. De getallen zijn die van jouw plan.</p>
+  <div class="g-goals">
+    <div><b>${kcal}</b><small>kcal per dag</small></div><div><b>${water} l</b><small>drinken</small></div>
+    <div><b>${move} min</b><small>bewegen</small></div><div><b>${plan.protein} g</b><small>eiwit</small></div>
+  </div>
+  ${sec('🚀', 'Zo begin je (week 1)', [
+    '<b>Vandaag:</b> zet de app op je beginscherm (Safari › Deel › Zet op beginscherm) en open hem elke ochtend.',
+    '<b>Elke dag:</b> kijk naar "Wat moet ik nu doen?" en tik op <i>Afgerond</i>. Lukt iets nu niet, tik dan op <i>Over 15 min</i>.',
+    '<b>Na elk glas</b> tik je op de drinkknop. Dan hoef je niet te tellen.',
+    '<b>Eerste weegdag (' + weigh + '):</b> weeg je en vul het in onder Voortgang. Daarna één keer per week.',
+    '<b>Voorbereidingsdag (' + prep + '):</b> bekijk het weekmenu van volgende week, keur het goed en doe de boodschappen met de lijst.',
+    '<b>Week 1 is alleen het fundament:</b> drie maaltijden op vaste tijden en genoeg drinken. Meer hoeft nog niet.',
+  ])}
+  ${sec('🍽️', 'Eten', [
+    'Drie maaltijden op vaste tijden. <b>Niet overslaan</b>, ook niet als je wilt inhalen.',
+    'Eet wat in het schema staat, in de aangegeven hoeveelheid (sneetjes, lepels, stuks).',
+    'Elke dag <b>2 porties fruit</b> en zo veel mogelijk groente: richtlijn 250 gram.',
+    'Trek tussendoor? Eerst een glas water, dan het tussendoortje uit het schema.',
+    'Geen zin in een maaltijd? Tik op <i>Andere maaltijd</i>. Lust je iets niet, tik dan op <i>Dit lust ik niet</i>.',
+    'Iets anders gegeten? Niet compenseren met minder eten. De volgende maaltijd gaat gewoon volgens plan.',
+    'Frisdrank, sap, snoep en alcohol: zo min mogelijk. Daar zitten veel calorieën in die niet vullen.',
+  ])}
+  ${sec('💧', 'Drinken', ['Doel: <b>' + water + ' liter</b> per dag.', 'Water, thee en koffie zonder suiker tellen mee.', 'Begin de dag met een glas water.'])}
+  ${sec('🚶', 'Bewegen', ['Nu <b>' + move + ' minuten</b> per dag. De app bouwt dat rustig op naar ' + p.movementGoal + ' minuten.', 'Wandelen telt gewoon mee, ook naar de winkel of de hond uitlaten.', 'Zit je lang? Sta elk uur even op.'])}
+  ${sec('😴', 'Slapen', ['Elke dag rond dezelfde tijd naar bed en op.', 'Een half uur voor het slapen geen scherm meer.', 'Slecht geslapen? Dan is trek de volgende dag normaal. Houd je gewoon aan het schema.'])}
+  ${sec('⚖️', 'Wegen', ['<b>Eén keer per week</b>, op ' + weigh + '.', 'Weeg je \'s ochtends, na het toilet en voor het ontbijt, op dezelfde weegschaal.', 'Je gewicht schommelt per dag 1 tot 2 kilo door vocht. Dat zegt niets. Kijk naar de lijn over weken.',
+    plan.mode === 'gradualLoss' ? 'Verwacht tempo: ongeveer <b>' + X.fmt.num(plan.perWeek, 2) + ' kg per week</b>. Langzaam afvallen houd je beter vol.' : 'Je plan is gericht op gezond eten op onderhoudsniveau.'])}
+  ${sec('🧭', 'Moeilijke dag?', ['Eén dag maakt geen verschil. De weken samen wel.', 'Pak het bij de volgende maaltijd gewoon weer op.', 'Vul \'s avonds de reflectie in: wat ging goed, wat kan morgen anders?'])}
+  ${sec('🪜', 'Fases', X.PHASES.map((f) => `<b>${f.id}. ${esc(f.name)}</b>${f.id === p.phase ? ' <span class="pill ok">nu</span>' : ''}: ${esc(f.text)}`).concat(['Volg je de planning een paar weken voor 70% of meer, dan stelt de app de volgende fase voor. Jij beslist.']))}
+  ${sec('📱', 'Waar vind je wat?', ['<b>Vandaag:</b> wat je nu doet, je eten van vandaag en je dagplanning.', '<b>Mijn menu:</b> weekmenu, boodschappenlijst, voorraad en recepten.', '<b>Voortgang:</b> gewicht, drinken, bewegen en slaap.', '<b>Gewoontes:</b> je fase en wat je deze week volhoudt.', '<b>Meer:</b> instellingen, herinneringen en back-up.'])}
+  ${sec('🩺', 'Let op', ['Voel je je niet goed, ben je duizelig of twijfel je over medicijnen? Neem contact op met je huisarts.', 'Je gegevens staan alleen op deze telefoon. Maak elke week of twee een back-up via Meer › Back-up en privacy.'])}
+  <button class="primary wide no-print" style="margin-top:12px" data-a="print">Afdrukken of bewaren als PDF</button>`;
+}
+
 // ---------- Meer ----------
 function more() {
-  const items = [['profile', 'Over jou en je ritme', '🙂'], ['food', 'Eten en voorkeuren', '🥗'], ['plan', 'Plan, doelen en fase', '🎯'], ['reminders', 'Herinneringen', '🔔'], ['look', 'Weergave', '🎨'], ['privacy', 'Back-up en privacy', '🔒'], ['about', 'Over deze app en bronnen', 'ℹ️']];
+  const items = [['gids', 'Spelregels en startplan', '📋'], ['profile', 'Over jou en je ritme', '🙂'], ['food', 'Eten en voorkeuren', '🥗'], ['plan', 'Plan, doelen en fase', '🎯'], ['reminders', 'Herinneringen', '🔔'], ['look', 'Weergave', '🎨'], ['privacy', 'Back-up en privacy', '🔒'], ['about', 'Over deze app en bronnen', 'ℹ️']];
   return `<h1>Meer</h1><div class="card"><ul class="list">${items.map(([s, l, e]) => `<li><button class="menu-item" data-a="sheet" data-s="${s}"><span class="mi-icon" aria-hidden="true">${e}</span><span class="grow">${l}</span><span class="chev" aria-hidden="true">›</span></button></li>`).join('')}</ul></div>
   <p class="muted">Je gegevens staan alleen in deze browser op dit apparaat. Maak af en toe een back-up via "Back-up en privacy".</p>`;
 }
@@ -510,6 +553,7 @@ function sheetHTML(s) {
       <div class="card"><h3>Back-up terugzetten</h3><button data-a="sheet" data-s="import">Bestand kiezen</button></div>
       <div class="card"><h3>Alles verwijderen</h3><p>Wist al je gegevens uit deze app. Dit kan niet ongedaan worden gemaakt.</p><button class="danger" data-a="delete-all">Alle gegevens verwijderen</button></div>`);
     case 'import': return wrap('Back-up terugzetten', `<p>Kies een back-upbestand (.json) van iedere dag beter. Je huidige gegevens worden vervangen.</p><input type="file" accept="application/json,.json" id="import-file" aria-label="Back-upbestand"><p class="err" id="import-err"></p>`);
+    case 'gids': return wrap('Spelregels en startplan', guide());
     case 'about': return wrap('Over deze app', `<p><b>Iedere dag beter</b> helpt je met structuur: eten, drinken, bewegen, slapen en kleine gewoontes. Volledig offline en zonder account.</p>
       <div class="card"><h3>Berekeningen</h3><p>Ruststofwisseling volgens Mifflin-St Jeor, met een activiteitsfactor. Een voorzichtig tekort van maximaal 500 kcal en 20%, nooit onder je ruststofwisseling of 1200/1500 kcal. Bij zwangerschap, eetproblemen, relevante aandoeningen of medicatie verwijst de app naar je huisarts of diëtist.</p></div>
       <div class="card"><h3>Voedingswaarden</h3><p>Indicatieve gemiddelden per 100 gram, gebaseerd op NEVO- en etiketwaarden, afgerond. Alle receptwaarden zijn berekende schattingen. <a href="https://nevo-online.rivm.nl" target="_blank" rel="noopener">NEVO-online (RIVM)</a></p></div>
@@ -560,6 +604,7 @@ const actions = {
   'ob-next': () => { ui.ob.step++; ui.ob.err = []; render(); scrollTo(0, 0); },
   'ob-back': () => { ui.ob.step = Math.max(0, ui.ob.step - 1); ui.ob.err = []; render(); scrollTo(0, 0); },
   tab: (d) => { ui.tab = d.v; history.replaceState(null, '', `#${d.v}`); closeSheet(); render(); scrollTo(0, 0); },
+  print: () => window.print(),
   'fix-conflicts': () => { St.replaceConflicting(); toast('Maaltijden vervangen'); rerender(); },
   menutab: (d) => { ui.menuTab = d.v; rerender(); },
   week: (d) => { ui.week = +d.v; rerender(); },

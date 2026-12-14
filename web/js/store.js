@@ -110,7 +110,7 @@ export function rescalePortions(newTarget) {
     for (const d of new Set(m.meals.filter((x) => x.dayKey >= t).map((x) => x.dayKey))) {
       const main = m.meals.filter((x) => x.dayKey === d && x.slot !== 'tussendoor');
       const base = main.reduce((s, x) => s + X.kcal(X.REC[x.recipeId]), 0);
-      if (base > 0) { const f = X.roundPortion((newTarget * 0.9) / base); main.forEach((x) => { if (!x.completed) x.portion = f; }); }
+      if (base > 0) { const ps = X.dayPortions(main, newTarget); main.forEach((x, i) => { if (!x.completed) x.portion = ps[i]; }); }
     }
   }
   for (const wk of Object.keys(S.menus)) if (S.menus[wk].approved && wk >= X.weekKey(today())) rebuildShopping(wk);

@@ -249,3 +249,15 @@ test('Elke dag fruit in het menu', () => {
     for (const d of menu.days) assert.ok(d.meals.some((m) => m.slot === 'tussendoor' && X.hasFruit(X.REC[m.recipeId])), `${d.dayKey} ${kcal}`);
   }
 });
+
+test('Realistische porties: ontbijt hoogstens 1¼, dag blijft boven de ondergrens', () => {
+  const p = prefs({ simple: true, bases: { ontbijt: 'skyr', lunch: 'brood' } });
+  for (let seed = 1; seed < 6; seed++) for (const d of X.generateWeek(monday, 2370, p, seed).days) {
+    for (const m of d.meals) if (X.MAX_PORTION[m.slot]) assert.ok(m.portion <= X.MAX_PORTION[m.slot], `${m.slot} ${m.portion}`);
+    const total = d.meals.reduce((s, m) => s + X.kcal(X.REC[m.recipeId]) * m.portion, 0);
+    assert.ok(total >= 1900, `${d.dayKey}: ${Math.round(total)} kcal`);
+    const skyr = d.meals.find((m) => m.slot === 'ontbijt'); const g = X.REC[skyr.recipeId].items.find((i) => i.ing === 'skyr').g * skyr.portion;
+    assert.ok(g <= 250, `${g} g skyr`);
+  }
+  assert.equal(X.measureText('skyr', 250), '1 kom');
+});

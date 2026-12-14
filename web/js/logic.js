@@ -282,6 +282,24 @@ export function makePlan(i, now = new Date()) {
 
 // ---------- Weekmenu ----------
 const PORTION = { step: 0.25, min: 0.75, max: 2.0 };
+/** Maaltijden worden niet onrealistisch groot (ontbijt hoogstens 1¼, lunch en avondeten 1¾ portie); de rest gaat naar tussendoortjes. */
+export const MAX_PORTION = { ontbijt: 1.25, lunch: 1.75, avondeten: 1.75 };
+/** Porties voor de hoofdmaaltijden van één dag. meals: [{ slot, recipeId }] → portie per maaltijd. */
+export function dayPortions(meals, target) {
+  const k = meals.map((x) => kcal(REC[x.recipeId]));
+  if (!(k.reduce((a, b) => a + b, 0) > 0)) return meals.map(() => 1);
+  const goal = target * 0.9; const out = meals.map(() => null);
+  for (let round = 0; round < meals.length; round++) {
+    const fixed = out.reduce((s, v, i) => s + (v != null ? v * k[i] : 0), 0);
+    const rest = k.reduce((s, v, i) => s + (out[i] == null ? v : 0), 0);
+    if (!(rest > 0)) break;
+    const f = roundPortion((goal - fixed) / rest);
+    const over = meals.map((x, i) => (out[i] == null && MAX_PORTION[x.slot] && f > MAX_PORTION[x.slot] ? i : -1)).filter((i) => i >= 0);
+    if (!over.length) return out.map((v) => (v != null ? v : f));
+    over.forEach((i) => { out[i] = MAX_PORTION[meals[i].slot]; });
+  }
+  return out.map((v) => v ?? roundPortion(1));
+}
 export const roundPortion = (v) => Math.min(Math.max(Math.round(v / PORTION.step) * PORTION.step, PORTION.min), PORTION.max);
 
 function best(pool, rand, score) {
@@ -321,14 +339,13 @@ export function generateWeek(weekStart, calorieTarget, prefs, seed) {
       pick.items.forEach((it) => weekIng.add(it.ing));
       if (slot === 'avondeten') { if (recipeInfo(pick).fish) fish++; if (recipeInfo(pick).redMeat) red++; }
     }
-    const base = chosen.reduce((s, r) => s + kcal(r), 0);
-    const factor = base > 0 ? roundPortion((target * 0.9) / base) : 1;
-    meals.forEach((m) => { m.portion = factor; });
-    let remaining = target - base * factor;
+    const portions = dayPortions(meals, target);
+    meals.forEach((m, i) => { m.portion = portions[i]; });
+    let remaining = target - meals.reduce((s, m) => s + kcal(REC[m.recipeId]) * m.portion, 0);
     const snackPool = candidates('tussendoor', prefs);
     let si = 0;
     // Elke dag minstens één tussendoortje met fruit (richtlijn: 2 porties fruit per dag).
-    while ((remaining >= 80 || si === 0) && si < 2 && snackPool.length) {
+    while ((remaining >= 80 || si === 0) && si < 3 && snackPool.length) {
       let fit = snackPool.filter((r) => kcal(r) <= Math.max(remaining, 80) + 60 && !meals.some((m) => m.recipeId === r.id));
       const fruit = fit.filter(hasFruit);
       if (si === 0 && fruit.length) fit = fruit;
@@ -350,7 +367,8 @@ export function replacement(current, portion, prefs, excluding, weekUsage, seed)
   if (!pool.length) return null;
   const ck = kcal(current);
   const pick = best(pool, rand, (r) => -Math.abs(kcal(r) - ck) / 150 - (weekUsage[r.id] || 0) * 1.2);
-  const newPortion = current.slot === 'tussendoor' ? 1 : kcal(pick) > 0 ? roundPortion((ck * portion) / kcal(pick)) : 1;
+  let newPortion = current.slot === 'tussendoor' ? 1 : kcal(pick) > 0 ? roundPortion((ck * portion) / kcal(pick)) : 1;
+  if (MAX_PORTION[current.slot]) newPortion = Math.min(newPortion, MAX_PORTION[current.slot]);
   return { recipe: pick, portion: newPortion };
 }
 
@@ -376,7 +394,7 @@ export const unit = (ing) => (ing.liquid ? 'ml' : 'g');
 const EL = ['eetlepel', 'eetlepels']; const TL = ['theelepel', 'theelepels'];
 // o: { whole: alleen hele aantallen, max: daarboven gewoon grammen tonen }; lepels e.d. gebruiken geen derden.
 const m = (one, many, g, min = 0.5, o = {}) => [one, many, g, min, { max: 10, ...o }];
-const SCH = m('schaaltje', 'schaaltjes', 150, 0.5, { max: 4 });
+const SCH = m('kom', 'kommen', 250, 0.5, { max: 2 });
 const OSL = m('opscheplepel', 'opscheplepels', 50, 0.5, { max: 8 });
 const HAND = (g) => m('handje', 'handjes', g, 0.5, { max: 5 });
 const PIECE = (one, many, g, min = 0.5, o = {}) => m(one, many, g, min, { thirds: true, max: 40, ...o });

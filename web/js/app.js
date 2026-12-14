@@ -91,7 +91,7 @@ const sections = {
   food: (d) => `
     <label>Allergieën en intoleranties</label>${chips('allergens', Object.entries(X.L.allergen), d.allergens)}
     <label>Eetwijze</label>${chips('diets', Object.entries(X.L.diet), d.diets)}
-    <div class="card soft" style="margin-top:12px">${toggle('simpleKitchen', '<b>Gewoon en vertrouwd</b><br><small>Alleen recepten met alledaagse ingrediënten: aardappels, groente, vlees of vis, brood met kaas of ei. Geen quinoa, chiazaad, tofu, hummus, wraps en dergelijke.</small>', d.simpleKitchen)}</div>
+    <div class="card soft" style="margin-top:12px">${toggle('simpleKitchen', '<b>Gewoon en vertrouwd</b><br><small>Alleen recepten met alledaagse ingrediënten: aardappels, groente, vlees of vis, brood met kaas of ei. Geen roggebrood, quinoa, chiazaad, tofu, hummus, wraps en dergelijke.</small>', d.simpleKitchen)}</div>
     <div class="grid2">${field('baseOntbijt', 'Mijn ontbijt is altijd met', select('baseOntbijt', [['', 'Wisselend'], ...Object.entries(X.BASES.ontbijt).map(([k, [l]]) => [k, l])], d.baseOntbijt || ''))}
     ${field('baseLunch', 'Mijn lunch is altijd met', select('baseLunch', [['', 'Wisselend'], ...Object.entries(X.BASES.lunch).map(([k, [l]]) => [k, l])], d.baseLunch || ''))}</div>
     <details style="margin-top:10px"><summary>Producten die ik niet lust (${d.dislikedIngredients.length})</summary>

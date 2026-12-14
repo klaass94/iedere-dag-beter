@@ -140,7 +140,7 @@ export function prefsFrom(p) {
   };
 }
 /** "Gewoon en vertrouwd": recepten met deze minder alledaagse ingrediënten worden overgeslagen. */
-export const UNCOMMON = new Set(['chiazaad', 'lijnzaad', 'quinoa', 'couscous', 'tempeh', 'tofu', 'edamame', 'mango', 'avocado', 'hummus', 'pesto', 'kokosmelk', 'sojadrink', 'sojayoghurt', 'sojasaus', 'volkorennoedels', 'pitabroodje', 'volkorenwrap', 'feta', 'rucola', 'zoeteaardappel', 'kikkererwten', 'zwartebonen', 'linzen', 'rodelinzen', 'wokgroenten']);
+export const UNCOMMON = new Set(['chiazaad', 'lijnzaad', 'quinoa', 'couscous', 'tempeh', 'tofu', 'edamame', 'mango', 'avocado', 'hummus', 'pesto', 'kokosmelk', 'sojadrink', 'sojayoghurt', 'sojasaus', 'volkorennoedels', 'pitabroodje', 'volkorenwrap', 'feta', 'rucola', 'zoeteaardappel', 'kikkererwten', 'zwartebonen', 'linzen', 'rodelinzen', 'wokgroenten', 'roggebrood']);
 export const isUncommon = (r) => r.items.some((i) => UNCOMMON.has(i.ing));
 const baseTest = (slot, prefs) => BASES[slot]?.[prefs.bases?.[slot]]?.[1];
 /** relax 1: vaste basis loslaten; relax 2: ook "gewoon en vertrouwd" loslaten. */

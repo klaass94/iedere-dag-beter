@@ -1,5 +1,5 @@
 // Service worker: maakt de app offline bruikbaar. Verhoog VERSION na elke wijziging aan de bestanden.
-const VERSION = 'idb-2026-12-14-5';
+const VERSION = 'idb-2026-12-14-6';
 const FILES = [
   './', 'index.html', 'css/app.css', 'js/app.js', 'js/store.js', 'js/logic.js', 'js/data.js',
   'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',

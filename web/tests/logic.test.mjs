@@ -211,3 +211,20 @@ test('Agenda-export is geldige iCalendar met herinnering', () => {
   assert.match(ics, /BEGIN:VCALENDAR[\s\S]*DTSTART:20261214T073000[\s\S]*BEGIN:VALARM[\s\S]*END:VCALENDAR/);
   assert.match(ics, /Ontbijt\\; havermout/);
 });
+
+test('Huishoudmaten: aantallen naast grammen', () => {
+  assert.equal(X.measureText('volkorenbrood', 70), '2 sneetjes');
+  assert.equal(X.measureText('volkorenbrood', 52.5), '1½ sneetje');
+  assert.equal(X.measureText('havermout', 30), '3 eetlepels');
+  assert.equal(X.measureText('ei', 110), '2 eieren');
+  assert.equal(X.measureText('champignons', 50), '3 champignons'); // telbaar: geen breuken
+  assert.equal(X.measureText('pindakaas', 10), '¾ eetlepel'); // lepels: geen derden
+  assert.equal(X.measureText('mango', 100), '⅓ mango');
+  assert.equal(X.measureText('spinazie', 300), null); // te veel handjes: dan grammen
+  assert.equal(X.measureText('kipfilet', 100), null);
+  assert.equal(X.shortQuantity('banaan', 100), '1 banaan');
+  assert.equal(X.shortQuantity('volkorenbrood', 70), '2 sneetjes volkorenbrood');
+  assert.equal(X.shortQuantity('kipfilet', 100), '100 g kipfilet');
+  assert.equal(X.quantityText(X.ING.melk, 150), '1 glas (150 ml)');
+  for (const r of Object.values(X.REC)) for (const i of r.items) for (const p of [0.75, 1, 1.5, 2]) assert.ok(X.shortQuantity(i.ing, i.g * p), `${r.id}/${i.ing}`);
+});

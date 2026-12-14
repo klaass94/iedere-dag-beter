@@ -359,6 +359,81 @@ export function aggregate(meals, persons) {
   return totals;
 }
 export const unit = (ing) => (ing.liquid ? 'ml' : 'g');
+
+// ---------- Huishoudmaten (indicatief, afgerond) ----------
+// [enkelvoud, meervoud, gram per maat, kleinste aantal waarbij deze maat gebruikt wordt]
+const EL = ['eetlepel', 'eetlepels']; const TL = ['theelepel', 'theelepels'];
+// o: { whole: alleen hele aantallen, max: daarboven gewoon grammen tonen }; lepels e.d. gebruiken geen derden.
+const m = (one, many, g, min = 0.5, o = {}) => [one, many, g, min, { max: 10, ...o }];
+const SCH = m('schaaltje', 'schaaltjes', 150, 0.5, { max: 4 });
+const OSL = m('opscheplepel', 'opscheplepels', 50, 0.5, { max: 8 });
+const HAND = (g) => m('handje', 'handjes', g, 0.5, { max: 5 });
+const PIECE = (one, many, g, min = 0.5, o = {}) => m(one, many, g, min, { thirds: true, max: 40, ...o });
+const W = { whole: true };
+export const MEASURES = {
+  havermout: [m(...EL, 10)], muesli: [m(...EL, 10)],
+  volkorenbrood: [PIECE('sneetje', 'sneetjes', 35)], roggebrood: [PIECE('sneetje', 'sneetjes', 50)],
+  knackebrod: [PIECE('knäckebröd', 'knäckebröd', 10, 0.5, W)], volkorenwrap: [PIECE('wrap', 'wraps', 60)], pitabroodje: [PIECE('pitabroodje', 'pitabroodjes', 70)],
+  aardappel: [PIECE('aardappel', 'aardappels', 80)], zoeteaardappel: [PIECE('zoete aardappel', 'zoete aardappels', 300, 0.25)],
+  kwark: [SCH, m(...EL, 20)], yoghurt: [SCH, m(...EL, 15)], skyr: [SCH, m(...EL, 20)], sojayoghurt: [SCH, m(...EL, 15)],
+  melk: [m('glas', 'glazen', 150), m(...EL, 15)], sojadrink: [m('glas', 'glazen', 150), m(...EL, 15)],
+  kaas30: [PIECE('plak', 'plakken', 20, 0.5, W)], huttenkase: [m(...EL, 20)], feta: [m(...EL, 10)], parmezaan: [m(...EL, 5)],
+  mozzarella: [PIECE('bol', 'bollen', 125, 0.25)],
+  ei: [PIECE('ei', 'eieren', 55)], kipbeleg: [PIECE('plakje', 'plakjes', 15, 0.5, W)], gerooktezalm: [PIECE('plakje', 'plakjes', 15, 0.5, W)],
+  kikkererwten: [OSL], zwartebonen: [OSL], kidneybonen: [OSL], linzen: [OSL], edamame: [OSL],
+  broccoli: [OSL], sperziebonen: [OSL], wokgroenten: [OSL], andijvie: [OSL], boerenkool: [OSL], zuurkool: [OSL], pompoen: [OSL], tomatenblokjes: [OSL],
+  spinazie: [HAND(25)], sla: [HAND(20)], rucola: [HAND(20)],
+  paprika: [PIECE('paprika', "paprika's", 150, 0.25)], tomaat: [PIECE('tomaat', 'tomaten', 100, 0.25)],
+  cherrytomaat: [PIECE('cherrytomaatje', 'cherrytomaatjes', 15, 0.5, W)],
+  komkommer: [PIECE('komkommer', 'komkommers', 350, 0.25), PIECE('plakje', 'plakjes', 5, 0.5, W)],
+  wortel: [PIECE('wortel', 'wortels', 80, 0.25)], ui: [PIECE('ui', 'uien', 100, 0.1)], rodeui: [PIECE('rode ui', 'rode uien', 100, 0.1)],
+  knoflook: [PIECE('teentje', 'teentjes', 4)], courgette: [PIECE('courgette', 'courgettes', 300, 0.25)],
+  champignons: [PIECE('champignon', 'champignons', 20, 0.5, W)], bloemkool: [PIECE('bloemkool', 'bloemkolen', 600, 0.25)],
+  prei: [PIECE('prei', 'preien', 200, 0.25)], spitskool: [PIECE('spitskool', 'spitskolen', 500, 0.25)],
+  mais: [m(...EL, 15)], rodebiet: [PIECE('bietje', 'bietjes', 100, 0.5, W)], avocado: [PIECE('avocado', "avocado's", 140, 0.2)],
+  citroen: [PIECE('citroen', 'citroenen', 100, 0.25), m('eetlepel citroensap', 'eetlepels citroensap', 15)],
+  banaan: [PIECE('banaan', 'bananen', 100)], appel: [PIECE('appel', 'appels', 150, 0.25)], peer: [PIECE('peer', 'peren', 160, 0.25)],
+  mandarijn: [PIECE('mandarijn', 'mandarijnen', 60)], kiwi: [PIECE('kiwi', "kiwi's", 75)], mango: [PIECE('mango', "mango's", 300, 0.25)],
+  aardbeien: [PIECE('aardbei', 'aardbeien', 15, 0.5, W)], druiven: [PIECE('druif', 'druiven', 5, 0.5, W)],
+  blauwebessen: [HAND(50)], frambozen: [HAND(50)], bosvruchten: [HAND(50)],
+  olijfolie: [m(...EL, 10), m(...TL, 4)], kokosmelk: [m(...EL, 15)], sojasaus: [m(...EL, 15), m(...TL, 5)],
+  pesto: [m(...EL, 15)], hummus: [m(...EL, 15)], pindakaas: [m(...EL, 15), m(...TL, 5)],
+  noten: [HAND(25), m(...EL, 10)], amandelen: [HAND(25), m(...EL, 10)], walnoten: [HAND(25), m(...EL, 10)],
+  couscous: [m(...EL, 12)], quinoa: [m(...EL, 12)], zilvervliesrijst: [m(...EL, 12)], rodelinzen: [m(...EL, 12)],
+  chiazaad: [m(...EL, 10)], lijnzaad: [m(...EL, 10)], mosterd: [m(...TL, 5)],
+  kaneel: [m(...TL, 2.5)], kerrie: [m(...TL, 2.5)], paprikapoeder: [m(...TL, 2.5)], italiaansekruiden: [m(...TL, 1)],
+};
+const FRACS = [[0, ''], [0.25, '¼'], [1 / 3, '⅓'], [0.5, '½'], [2 / 3, '⅔'], [0.75, '¾'], [1, '']];
+/** Rondt af op ¼, ⅓, ½, ⅔ of ¾; vanaf 4 op hele aantallen. Geeft [waarde, tekst]. */
+export function niceCount(x, o = {}) {
+  if (x >= 4 || o.whole) { const n = Math.max(1, Math.round(x)); return [n, String(n)]; }
+  let whole = Math.floor(x); let best = FRACS[0];
+  for (const f of FRACS.filter((f) => o.thirds || ![1 / 3, 2 / 3].includes(f[0]))) if (Math.abs(x - whole - f[0]) < Math.abs(x - whole - best[0])) best = f;
+  if (best[0] === 1) { whole += 1; best = FRACS[0]; }
+  if (whole === 0 && best[0] === 0) best = FRACS[1];
+  return [whole + best[0], `${whole || ''}${best[1]}` || '¼'];
+}
+function pickMeasure(list, g) {
+  const pick = list.find(([, , per, min]) => g / per >= min - 1e-9) || list[list.length - 1];
+  return g / pick[2] > pick[4].max ? null : pick;
+}
+/** Huishoudmaat, bijv. "2 sneetjes" of "1½ eetlepel". null als er geen handige maat is. */
+export function measureText(ingId, g) {
+  const list = MEASURES[ingId]; if (!list || !(g > 0)) return null;
+  const pick = pickMeasure(list, g); if (!pick) return null;
+  const [one, many, per, , o] = pick; const [v, t] = niceCount(g / per, o);
+  return `${t} ${v >= 2 ? many : one}`;
+}
+const norm = (t) => t.normalize('NFD').replace(/[^a-z]/g, '');
+/** Korte regel voor op een maaltijdkaart: "2 sneetjes volkorenbrood", "1 banaan", "30 g couscous". */
+export function shortQuantity(ingId, g) {
+  const ing = ING[ingId]; const mt = measureText(ingId, g);
+  if (!mt) return `${Math.round(g)} ${unit(ing)} ${ing.name.toLowerCase()}`;
+  const n = norm(pickMeasure(MEASURES[ingId], g)[0]);
+  return norm(ingId).includes(n.slice(0, 4)) || n.includes(norm(ingId)) ? mt : `${mt} ${ing.name.toLowerCase()}`;
+}
+/** "2 sneetjes (70 g)" of "70 g". */
+export const quantityText = (ing, g) => { const mt = measureText(ing.id, g); const base = `${Math.round(g)} ${unit(ing)}`; return mt ? `${mt} (${base})` : base; };
 export function roundedAmount(g) { const step = g > 500 ? 50 : g > 50 ? 10 : 5; return Math.ceil(g / step) * step; }
 export function amountText(ing, g) {
   const u = unit(ing); const amount = roundedAmount(g);

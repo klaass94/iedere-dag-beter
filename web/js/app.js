@@ -20,6 +20,8 @@ const I = {
   star: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
 };
 const icon = (n, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
+const CAT_EMOJI = { ontbijt: '🥣', lunch: '🥪', avondeten: '🍲', tussendoor: '🍎', water: '💧', bewegen: '🚶', wegen: '⚖️', reflectie: '✍️', ontspannen: '🌙', slapen: '😴', opstaan: '🌅', weekvoorbereiding: '🛒' };
+const SLOT_EMOJI = { ontbijt: '🥣', lunch: '🥪', avondeten: '🍲', tussendoor: '🍎' };
 const CAT_COLOR = { ontbijt: 'var(--orange)', lunch: 'var(--orange)', avondeten: 'var(--orange)', tussendoor: 'var(--orange)', water: 'var(--blue)', bewegen: 'var(--green)', wegen: 'var(--muted)', reflectie: 'var(--muted)', ontspannen: 'var(--muted)', slapen: 'var(--muted)', opstaan: 'var(--green)', weekvoorbereiding: 'var(--green)' };
 
 // ---------- UI-toestand ----------
@@ -219,7 +221,7 @@ function today() {
     <p style="font-size:19px;font-weight:600;margin:4px 0">${esc(focus.title)}</p>
     <p class="muted">${current ? 'Nu' : `Straks om ${X.fmt.time(focus.minutes)}`} · ${esc(focus.detail)}</p>
     <button class="primary wide" data-a="done" data-id="${esc(focus.id)}">${icon('check')} Afgerond</button>
-    <div class="row" style="margin-top:8px"><button class="grow" data-a="later" data-id="${esc(focus.id)}" data-v="15">Over 15 min</button><button class="grow" data-a="later" data-id="${esc(focus.id)}" data-v="30">Over 30 min</button><button class="ghost" data-a="sheet" data-s="activity" data-id="${esc(focus.id)}">Meer</button></div>`
+    <div class="later-row"><button data-a="later" data-id="${esc(focus.id)}" data-v="15">Over 15 min</button><button data-a="later" data-id="${esc(focus.id)}" data-v="30">Over 30 min</button><button class="ghost" data-a="sheet" data-s="activity" data-id="${esc(focus.id)}">Meer</button></div>`
     : '<p>Alles voor vandaag staat erop. Rustig aan doen en op tijd naar bed.</p>'}</div>
   <div class="card"><div class="row">
     ${ring(stats.completed, stats.planned)}
@@ -228,7 +230,7 @@ function today() {
       <div class="bar" style="--c:var(--blue)"><i style="width:${Math.min(100, (stats.water / stats.waterTarget) * 100)}%"></i></div>
       <div class="bar" style="margin-top:6px"><i style="width:${Math.min(100, (stats.movement / Math.max(1, stats.movementTarget)) * 100)}%"></i></div></div></div></div>
   <div class="card"><div class="row between"><h3>Drinken</h3><button class="ghost small" data-a="sheet" data-s="water">Overzicht</button></div>
-    <div class="grid3" style="grid-template-columns:repeat(4,minmax(0,1fr))"><button data-a="water" data-v="150">+150</button><button data-a="water" data-v="250">+250</button><button data-a="water" data-v="500">+500</button><button data-a="sheet" data-s="water">Anders</button></div></div>
+    <div class="drinks"><button data-a="water" data-v="150"><span aria-hidden="true">💧</span>+150 ml</button><button data-a="water" data-v="250"><span aria-hidden="true">💧💧</span>+250 ml</button><button data-a="water" data-v="500"><span aria-hidden="true">💧💧💧</span>+500 ml</button><button data-a="sheet" data-s="water"><span aria-hidden="true">✏️</span>Anders</button></div></div>
   ${fact ? factCard(fact, 'Weetje van vandaag') : ''}
   <h2>Je dag</h2><div class="card"><ul class="tl">${acts.map((a) => tlRow(a, nowM)).join('')}</ul></div>`;
 }
@@ -243,7 +245,7 @@ function tlRow(a, nowM) {
   const past = a.minutes < nowM && a.dayKey === St.todayKey() ? ' past' : '';
   return `<li class="${cls}${past}"><span class="t">${X.fmt.time(a.minutes)}</span>
     <button class="tick" data-a="toggle" data-id="${esc(a.id)}" aria-label="${a.status === 'afgerond' ? 'Markeer als niet gedaan' : 'Markeer als afgerond'}: ${esc(a.title)}">${a.status === 'afgerond' ? icon('check') : ''}</button>
-    <button class="what" data-a="sheet" data-s="activity" data-id="${esc(a.id)}"><span class="row" style="gap:8px;flex-wrap:nowrap"><i class="dot" style="--c:${CAT_COLOR[a.cat]}"></i><span>${esc(a.title)}${a.status === 'uitgesteld' ? ' <span class="pill later">Uitgesteld</span>' : a.status === 'overgeslagen' ? ' <span class="pill">Overgeslagen</span>' : ''}</span></span></button></li>`;
+    <button class="what" data-a="sheet" data-s="activity" data-id="${esc(a.id)}"><span class="row" style="gap:8px;flex-wrap:nowrap"><i class="cat" style="--c:${CAT_COLOR[a.cat]}" aria-hidden="true">${CAT_EMOJI[a.cat] || '•'}</i><span>${esc(a.title)}${a.status === 'uitgesteld' ? ' <span class="pill later">Uitgesteld</span>' : a.status === 'overgeslagen' ? ' <span class="pill">Overgeslagen</span>' : ''}</span></span></button></li>`;
 }
 function factCard(f, title) {
   const fav = S().favorites.includes(f.id);
@@ -255,6 +257,7 @@ function factCard(f, title) {
 // ---------- Mijn menu ----------
 const MENU_TABS = [['vandaag', 'Vandaag'], ['week', 'Weekmenu'], ['boodschappen', 'Boodschappen'], ['voorraad', 'Voorraad'], ['recepten', 'Recepten']];
 const seg = (act, list, cur) => `<div class="seg" role="group">${list.map(([k, l]) => `<button data-a="${act}" data-v="${k}" aria-pressed="${k === cur}">${l}</button>`).join('')}</div>`;
+const qty = (ing, g) => { const mt = X.measureText(ing.id, g); const base = `${Math.round(g)} ${X.unit(ing)}`; return mt ? `<span class="qty"><b>${esc(mt)}</b><small>${base}</small></span>` : `<span class="qty"><b>${base}</b></span>`; };
 const portionText = (p) => (p === 1 ? '1 portie' : `${X.fmt.num(p, 2)} porties`);
 function menuView() {
   const body = { vandaag: menuToday, week: menuWeek, boodschappen: shopping, voorraad: pantry, recepten: recipes }[ui.menuTab]();
@@ -262,7 +265,8 @@ function menuView() {
 }
 function mealCard(m) {
   const r = X.REC[m.recipeId]; const k = Math.round(X.kcal(r) * m.portion);
-  return `<div class="card meal"><div><small>${X.L.slot[m.slot]}</small><h3>${esc(r.name)}</h3><small>${portionText(m.portion)} · ≈ ${k} kcal · ${r.minutes} min</small></div>
+  return `<div class="card meal"><div><span class="slot"><span aria-hidden="true">${SLOT_EMOJI[m.slot] || ''}</span> ${X.L.slot[m.slot]}</span><h3>${esc(r.name)}</h3><small>${portionText(m.portion)} · ≈ ${k} kcal · ${r.minutes} min</small>
+  <ul class="ingr" aria-label="Wat je eet">${r.items.map((i) => `<li>${esc(X.shortQuantity(i.ing, i.g * m.portion))}</li>`).join('')}</ul></div>
   ${m.completed ? '<span class="pill ok">Gegeten</span>' : ''}
   <div class="acts"><button class="small" data-a="sheet" data-s="recipe" data-id="${esc(r.id)}" data-meal="${esc(m.id)}">Bekijk recept</button>
   ${m.completed ? `<button class="small" data-a="meal-done" data-id="${esc(m.id)}" data-v="0">Ongedaan maken</button>` : `<button class="small" data-a="replace" data-id="${esc(m.id)}">Andere maaltijd</button><button class="small" data-a="dislike" data-id="${esc(m.id)}">Dit lust ik niet</button><button class="small primary" data-a="meal-done" data-id="${esc(m.id)}" data-v="1">Maaltijd afgerond</button>`}</div></div>`;
@@ -391,7 +395,7 @@ function habits() {
   <div class="card"><small>Fase ${p.phase} van 5 · ${St.daysInPhase()} dagen</small><h3 style="font-size:22px;margin-top:4px">${esc(ph.name)}</h3><p>${esc(ph.text)}</p>
   <div class="chips">${ph.focus.map((f) => `<span class="pill">${esc(f)}</span>`).join('')}</div>
   ${St.phaseAdvanceSuggested() ? `<div class="card soft" style="margin-bottom:0"><b>Je bent klaar voor fase ${p.phase + 1}: ${esc(X.phase(p.phase + 1).name)}</b><p>Je volgde de afgelopen week ${Math.round(St.adherence7() * 100)}% van je planning. Doorgaan is jouw keuze; blijven mag ook.</p><button class="primary small" data-a="phase" data-v="${p.phase + 1}">Naar fase ${p.phase + 1}</button></div>` : ''}</div>
-  <h2>Vandaag</h2><div class="card"><ul class="list">${list.map((h) => `<li><span>${X.HABITS[h].done(stats[key]) ? icon('check') : '<span style="display:inline-block;width:22px"></span>'} ${esc(X.HABITS[h].title)}</span>${h === focus ? '<span class="pill ok">Focus vandaag</span>' : ''}</li>`).join('')}</ul></div>
+  <h2>Vandaag</h2><div class="card"><ul class="list">${list.map((h) => `<li><span>${X.HABITS[h].done(stats[key]) ? icon('check') : '<span class="todo" aria-label="nog niet"></span>'} ${esc(X.HABITS[h].title)}</span>${h === focus ? '<span class="pill ok">Focus vandaag</span>' : ''}</li>`).join('')}</ul></div>
   <h2>Afgelopen week</h2><div class="card scroll"><div class="hgrid"><span></span>${days.map((k) => `<small style="text-align:center">${X.fmt.short(X.fromKey(k))}</small>`).join('')}
   ${list.map((h) => `<span>${esc(X.HABITS[h].title)}</span>${days.map((k) => `<b class="${X.HABITS[h].done(stats[k]) ? 'on' : ''}" title="${k}"></b>`).join('')}`).join('')}</div></div>
   <h2>Avondreflectie</h2>${refl ? `<div class="card"><p><b>${X.L.rating[refl.rating]}</b> · je voelde je ${X.L.mood[refl.mood].toLowerCase()}</p>${refl.note ? `<p>${esc(refl.note)}</p>` : ''}<button class="small" data-a="sheet" data-s="reflection">Aanpassen</button></div>` : `<div class="card"><p>Drie korte vragen over je dag. Kost ongeveer een minuut.</p><button class="primary" data-a="sheet" data-s="reflection">Reflectie invullen</button></div>`}
@@ -404,14 +408,14 @@ function habits() {
 
 // ---------- Meer ----------
 function more() {
-  const items = [['profile', 'Over jou en je ritme'], ['food', 'Eten en voorkeuren'], ['plan', 'Plan, doelen en fase'], ['reminders', 'Herinneringen'], ['look', 'Weergave'], ['privacy', 'Back-up en privacy'], ['about', 'Over deze app en bronnen']];
-  return `<h1>Meer</h1><div class="card"><ul class="list">${items.map(([s, l]) => `<li><button class="what ghost" style="color:inherit;justify-content:space-between;width:100%;padding:0" data-a="sheet" data-s="${s}"><span>${l}</span><span aria-hidden="true">›</span></button></li>`).join('')}</ul></div>
+  const items = [['profile', 'Over jou en je ritme', '🙂'], ['food', 'Eten en voorkeuren', '🥗'], ['plan', 'Plan, doelen en fase', '🎯'], ['reminders', 'Herinneringen', '🔔'], ['look', 'Weergave', '🎨'], ['privacy', 'Back-up en privacy', '🔒'], ['about', 'Over deze app en bronnen', 'ℹ️']];
+  return `<h1>Meer</h1><div class="card"><ul class="list">${items.map(([s, l, e]) => `<li><button class="menu-item" data-a="sheet" data-s="${s}"><span class="mi-icon" aria-hidden="true">${e}</span><span class="grow">${l}</span><span class="chev" aria-hidden="true">›</span></button></li>`).join('')}</ul></div>
   <p class="muted">Je gegevens staan alleen in deze browser op dit apparaat. Maak af en toe een back-up via "Back-up en privacy".</p>`;
 }
 
 // ---------- Sheets ----------
 function sheetHTML(s) {
-  const wrap = (title, body) => `<div role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="bar-top"><h3 style="margin:0">${esc(title)}</h3><button class="ghost" data-a="close" aria-label="Sluiten">${icon('x')}</button></div>${body}</div>`;
+  const wrap = (title, body) => `<div role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="grab" aria-hidden="true"></div><div class="bar-top"><h3 style="margin:0">${esc(title)}</h3><button class="ghost" data-a="close" aria-label="Sluiten">${icon('x')}</button></div>${body}</div>`;
   const p = P();
   switch (s.type) {
     case 'confirm': return wrap(s.title, `<p>${esc(s.text)}</p>${s.input ? `<input id="confirm-input" aria-label="Bevestiging" autocomplete="off">` : ''}<div class="row" style="margin-top:16px"><button data-a="close">Annuleren</button><button class="${s.danger ? 'accent' : 'primary'} grow" data-a="confirm-ok">${esc(s.ok)}</button></div>`);
@@ -436,7 +440,7 @@ function sheetHTML(s) {
       ${meal ? `<p class="muted">${esc(X.fmt.dayTitle(X.fromKey(meal.dayKey)))} · ${portionText(portion)} per persoon</p>` : ''}
       <div class="card"><table><tbody>${[['Energie', `${Math.round(n.kcal * f)} kcal`], ['Eiwit', `${X.fmt.num(n.protein * f)} g`], ['Koolhydraten', `${X.fmt.num(n.carbs * f)} g`], ['Vet', `${X.fmt.num(n.fat * f)} g`], ['Vezels', `${X.fmt.num(n.fiber * f)} g`]].map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</tbody></table>
       <small>Schatting per persoon, berekend uit gemiddelde productwaarden per 100 g. Merken kunnen afwijken.</small></div>
-      <h3>Ingrediënten${persons > 1 ? ` voor ${persons} personen` : ''}</h3><ul class="list">${r.items.map((i) => { const ing = X.ING[i.ing]; const g = i.g * portion * persons; return `<li><span>${esc(ing.name)}</span><small>${ing.piece && ing.pieceName && g >= ing.piece * 0.75 ? `${X.fmt.num(g / ing.piece, 1)} × ${ing.pieceName} (${Math.round(g)} ${X.unit(ing)})` : `${Math.round(g)} ${X.unit(ing)}`}</small></li>`; }).join('')}</ul>
+      <h3>Ingrediënten${persons > 1 ? ` voor ${persons} personen` : ''}</h3><ul class="list">${r.items.map((i) => { const ing = X.ING[i.ing]; const g = i.g * portion * persons; return `<li><span>${esc(ing.name)}</span>${qty(ing, g)}</li>`; }).join('')}</ul>
       ${info.allergens.size ? `<p class="muted">Bevat: ${[...info.allergens].map((a) => X.L.allergen[a].toLowerCase()).join(', ')}</p>` : ''}
       <h3>Bereiding</h3><ol class="steps">${r.steps.map((st) => `<li>${esc(st)}</li>`).join('')}</ol>
       ${meal && !meal.completed ? `<div class="row"><button class="small" data-a="replace" data-id="${esc(meal.id)}">Andere maaltijd</button><button class="small" data-a="dislike" data-id="${esc(meal.id)}">Dit lust ik niet</button><button class="small primary" data-a="meal-done" data-id="${esc(meal.id)}" data-v="1">Maaltijd afgerond</button></div>` : ''}`);
@@ -670,7 +674,7 @@ document.addEventListener('submit', (e) => {
   e.preventDefault(); forms[f.dataset.f]?.(f);
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ui.sheet) closeSheet(); });
-addEventListener('hashchange', () => { const t = location.hash.slice(1); if (TABS.some((x) => x[0] === t) && t !== ui.tab) { ui.tab = t; render(); } });
+addEventListener('hashchange', () => { const t = location.hash.slice(1); if (TABS.some((x) => x[0] === t) && t !== ui.tab) { if (ui.sheet) closeSheet(); ui.tab = t; render(); } });
 
 // ---------- Klok, nieuwe dag en herinneringen ----------
 let lastKey = X.dayKey(new Date()); let lastMin = -1;

@@ -117,6 +117,7 @@ export const kcal = (r) => recipeInfo(r).n.kcal;
 
 // Vaste basis per maaltijd ("ik ontbijt altijd met skyr", "ik lunch altijd met brood").
 const uses = (r, ids) => r.items.some((i) => ids.includes(i.ing));
+export const isSoup = (r) => /soep/i.test(r.name) || r.items.some((i) => i.ing === 'bouillon');
 const usesCat = (r, cat) => r.items.some((i) => ING[i.ing]?.category === cat);
 export const BASES = {
   ontbijt: {
@@ -127,8 +128,9 @@ export const BASES = {
     brood: ['Brood', (r) => usesCat(r, 'brood')],
   },
   lunch: {
-    brood: ['Brood (ook wraps, pita en knäckebröd)', (r) => usesCat(r, 'brood')],
-    boterham: ['Boterhammen (volkoren- of roggebrood)', (r) => uses(r, ['volkorenbrood', 'roggebrood'])],
+    // Soep met een boterham erbij telt niet als broodmaaltijd.
+    brood: ['Brood (boterhammen, wraps of knäckebröd)', (r) => usesCat(r, 'brood') && !isSoup(r)],
+    boterham: ['Boterhammen (volkoren- of roggebrood)', (r) => uses(r, ['volkorenbrood', 'roggebrood']) && !isSoup(r)],
     salade: ['Zonder brood (salade of bowl)', (r) => !usesCat(r, 'brood')],
   },
 };

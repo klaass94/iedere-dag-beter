@@ -91,6 +91,8 @@ test('Vaste basis: ontbijt altijd met skyr, lunch altijd met brood, met variatie
   const ids = (slot) => menu.days.map((d) => d.meals.find((m) => m.slot === slot).recipeId);
   for (const id of ids('ontbijt')) assert.ok(X.REC[id].items.some((i) => i.ing === 'skyr'), id);
   for (const id of ids('lunch')) assert.ok(X.REC[id].items.some((i) => X.ING[i.ing].category === 'brood'), id);
+  for (const id of ids('lunch')) assert.ok(!X.isSoup(X.REC[id]), `${id} is soep, geen boterham`);
+  assert.ok(X.conflicts(['lunch-broccolisoep-ei'].filter((id) => X.REC[id]), p).length === ['lunch-broccolisoep-ei'].filter((id) => X.REC[id]).length);
   assert.ok(new Set(ids('ontbijt')).size >= 5);
   assert.deepEqual(menu.warnings, []);
   const rep = X.replacement(X.REC[ids('ontbijt')[0]], 1, p, [], {}, 5);

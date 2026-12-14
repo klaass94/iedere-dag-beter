@@ -213,6 +213,8 @@ function today() {
   const banners = [];
   const ms = Object.entries(S().milestones).filter(([, k]) => k === key);
   ms.forEach(([k]) => banners.push(`<div class="card soft"><b>${icon('star')} ${esc(X.MILESTONES[k][0])}</b><p>${esc(X.MILESTONES[k][1])}</p></div>`));
+  const bad = St.conflictingMeals().length;
+  if (bad) banners.push(`<div class="card warn"><b>${bad === 1 ? '1 geplande maaltijd past' : `${bad} geplande maaltijden passen`} niet meer bij je voorkeuren</b><p>Bijvoorbeeld door een gewijzigde instelling of een nieuwe versie van de app.</p><button class="small primary" data-a="fix-conflicts">Nu vervangen</button></div>`);
   if (St.phaseAdvanceSuggested()) banners.push(`<div class="card soft"><b>Klaar voor de volgende fase?</b><p>Je volgt je planning goed. Je kunt door naar fase ${P().phase + 1}: ${esc(X.phase(P().phase + 1).name)}. Alleen als jij dat wilt.</p><button class="small" data-a="tab" data-v="gewoontes">Bekijken</button></div>`);
   if (S().menus[nextWeek] && !S().menus[nextWeek].approved) banners.push(`<div class="card soft"><b>Weekmenu voor volgende week staat klaar</b><p>Bekijk het concept en keur het goed; dan maakt de app je boodschappenlijst.</p><button class="small" data-a="goto-week" data-v="1">Bekijken</button></div>`);
   const acts = St.activities(key); const nowM = X.nowMinutes(new Date());
@@ -558,6 +560,7 @@ const actions = {
   'ob-next': () => { ui.ob.step++; ui.ob.err = []; render(); scrollTo(0, 0); },
   'ob-back': () => { ui.ob.step = Math.max(0, ui.ob.step - 1); ui.ob.err = []; render(); scrollTo(0, 0); },
   tab: (d) => { ui.tab = d.v; history.replaceState(null, '', `#${d.v}`); closeSheet(); render(); scrollTo(0, 0); },
+  'fix-conflicts': () => { St.replaceConflicting(); toast('Maaltijden vervangen'); rerender(); },
   menutab: (d) => { ui.menuTab = d.v; rerender(); },
   week: (d) => { ui.week = +d.v; rerender(); },
   'goto-week': (d) => { ui.tab = 'menu'; ui.menuTab = 'week'; ui.week = +d.v; history.replaceState(null, '', '#menu'); closeSheet(); render(); scrollTo(0, 0); },

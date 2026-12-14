@@ -424,16 +424,18 @@ export function measureText(ingId, g) {
   const [one, many, per, , o] = pick; const [v, t] = niceCount(g / per, o);
   return `${t} ${v >= 2 ? many : one}`;
 }
+/** Grammen netjes afgerond: onder 20 op hele grammen, daarboven op vijftallen. */
+export const gramsText = (ing, g) => `${g < 20 ? Math.round(g) : Math.round(g / 5) * 5} ${unit(ing)}`;
 const norm = (t) => t.normalize('NFD').replace(/[^a-z]/g, '');
 /** Korte regel voor op een maaltijdkaart: "2 sneetjes volkorenbrood", "1 banaan", "30 g couscous". */
 export function shortQuantity(ingId, g) {
   const ing = ING[ingId]; const mt = measureText(ingId, g);
-  if (!mt) return `${Math.round(g)} ${unit(ing)} ${ing.name.toLowerCase()}`;
+  if (!mt) return `${gramsText(ing, g)} ${ing.name.toLowerCase()}`;
   const n = norm(pickMeasure(MEASURES[ingId], g)[0]);
   return norm(ingId).includes(n.slice(0, 4)) || n.includes(norm(ingId)) ? mt : `${mt} ${ing.name.toLowerCase()}`;
 }
 /** "2 sneetjes (70 g)" of "70 g". */
-export const quantityText = (ing, g) => { const mt = measureText(ing.id, g); const base = `${Math.round(g)} ${unit(ing)}`; return mt ? `${mt} (${base})` : base; };
+export const quantityText = (ing, g) => { const mt = measureText(ing.id, g); const base = gramsText(ing, g); return mt ? `${mt} (${base})` : base; };
 export function roundedAmount(g) { const step = g > 500 ? 50 : g > 50 ? 10 : 5; return Math.ceil(g / step) * step; }
 export function amountText(ing, g) {
   const u = unit(ing); const amount = roundedAmount(g);

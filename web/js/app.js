@@ -223,6 +223,7 @@ function today() {
     <button class="primary wide" data-a="done" data-id="${esc(focus.id)}">${icon('check')} Afgerond</button>
     <div class="later-row"><button data-a="later" data-id="${esc(focus.id)}" data-v="15">Over 15 min</button><button data-a="later" data-id="${esc(focus.id)}" data-v="30">Over 30 min</button><button class="ghost" data-a="sheet" data-s="activity" data-id="${esc(focus.id)}">Meer</button></div>`
     : '<p>Alles voor vandaag staat erop. Rustig aan doen en op tijd naar bed.</p>'}</div>
+  ${eatToday(acts)}
   <div class="card"><div class="row">
     ${ring(stats.completed, stats.planned)}
     <div class="grow"><b>${stats.completed} van ${stats.planned} onderdelen</b>
@@ -233,6 +234,18 @@ function today() {
     <div class="drinks"><button data-a="water" data-v="150"><span aria-hidden="true">💧</span>+150 ml</button><button data-a="water" data-v="250"><span aria-hidden="true">💧💧</span>+250 ml</button><button data-a="water" data-v="500"><span aria-hidden="true">💧💧💧</span>+500 ml</button><button data-a="sheet" data-s="water"><span aria-hidden="true">✏️</span>Anders</button></div></div>
   ${fact ? factCard(fact, 'Weetje van vandaag') : ''}
   <h2>Je dag</h2><div class="card"><ul class="tl">${acts.map((a) => tlRow(a, nowM)).join('')}</ul></div>`;
+}
+/** Alles wat je vandaag eet, met tijden en aantallen, in één blok. */
+function eatToday(acts) {
+  const rows = acts.filter((a) => a.mealId).map((a) => ({ a, m: St.findMeal(a.mealId) })).filter((x) => x.m && X.REC[x.m.recipeId]);
+  if (!rows.length) return '';
+  const kcal = rows.reduce((s, { m }) => s + X.kcal(X.REC[m.recipeId]) * m.portion, 0);
+  return `<div class="card eat"><div class="row between"><h3>Vandaag eet je</h3><small>≈ ${Math.round(kcal)} kcal</small></div>
+  <ul class="eat-list">${rows.map(({ a, m }) => { const r = X.REC[m.recipeId]; return `<li class="${m.completed ? 'done' : ''}">
+    <span class="eat-t">${X.fmt.time(a.minutes)}</span><span class="eat-e" aria-hidden="true">${SLOT_EMOJI[m.slot] || ''}</span>
+    <button class="eat-b" data-a="sheet" data-s="recipe" data-id="${esc(r.id)}" data-meal="${esc(m.id)}"><b>${esc(r.name)}</b>
+    <span>${r.items.map((i) => esc(X.shortQuantity(i.ing, i.g * m.portion))).join(' · ')}</span></button>
+    ${m.completed ? `<span class="eat-ok" aria-label="gegeten">${icon('check')}</span>` : ''}</li>`; }).join('')}</ul></div>`;
 }
 function ring(done, total) {
   const f = total ? done / total : 0; const c = 2 * Math.PI * 34;
@@ -257,7 +270,7 @@ function factCard(f, title) {
 // ---------- Mijn menu ----------
 const MENU_TABS = [['vandaag', 'Vandaag'], ['week', 'Weekmenu'], ['boodschappen', 'Boodschappen'], ['voorraad', 'Voorraad'], ['recepten', 'Recepten']];
 const seg = (act, list, cur) => `<div class="seg" role="group">${list.map(([k, l]) => `<button data-a="${act}" data-v="${k}" aria-pressed="${k === cur}">${l}</button>`).join('')}</div>`;
-const qty = (ing, g) => { const mt = X.measureText(ing.id, g); const base = `${Math.round(g)} ${X.unit(ing)}`; return mt ? `<span class="qty"><b>${esc(mt)}</b><small>${base}</small></span>` : `<span class="qty"><b>${base}</b></span>`; };
+const qty = (ing, g) => { const mt = X.measureText(ing.id, g); const base = X.gramsText(ing, g); return mt ? `<span class="qty"><b>${esc(mt)}</b><small>${base}</small></span>` : `<span class="qty"><b>${base}</b></span>`; };
 const portionText = (p) => (p === 1 ? '1 portie' : `${X.fmt.num(p, 2)} porties`);
 function menuView() {
   const body = { vandaag: menuToday, week: menuWeek, boodschappen: shopping, voorraad: pantry, recepten: recipes }[ui.menuTab]();

@@ -1,4 +1,4 @@
-// Draai met: node --test web/tests
+// Draai met: node --test web/tests/logic.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as X from '../js/logic.js';

@@ -26,7 +26,7 @@ web/
 ├── js/store.js                 Opslag in localStorage + acties (afvinken, vervangen, uitstellen, back-up)
 ├── js/app.js                   Schermen: intake, Vandaag, Mijn menu, Voortgang, Gewoontes, Meer
 ├── sw.js, manifest.webmanifest Offline gebruik en "Zet op beginscherm"
-├── tests/logic.test.mjs        node --test web/tests
+├── tests/logic.test.mjs        node --test web/tests/logic.test.mjs
 └── tools/                      Data-omzetting, iconen, lokale testserver
 ```
 
@@ -35,7 +35,7 @@ Installeer [Node.js](https://nodejs.org) (LTS) en voer in de projectmap uit:
 ```
 node web/tools/serve.mjs
 ```
-Open daarna http://localhost:8080. Tests: `node --test web/tests`.
+Open daarna http://localhost:8080. Tests: `node --test web/tests/logic.test.mjs`.
 
 ### Op je iPhone zetten (gratis, via GitHub Pages)
 1. Maak een gratis account op github.com en een nieuwe repository, bijvoorbeeld `iedere-dag-beter`.

@@ -242,3 +242,10 @@ test('Gewoon en vertrouwd: geen quinoa, tofu of hummus, wel genoeg variatie', ()
   const strict = X.generateWeek(monday, 2000, prefs({ simple: true, diets: ['veganistisch'] }), 3);
   assert.equal(strict.days[0].meals.filter((m) => m.slot === 'avondeten').length, 1);
 });
+
+test('Elke dag fruit in het menu', () => {
+  for (const p of [prefs(), prefs({ simple: true, bases: { ontbijt: 'skyr', lunch: 'brood' } })]) for (const kcal of [1600, 2000, 2600]) {
+    const menu = X.generateWeek(monday, kcal, p, 5);
+    for (const d of menu.days) assert.ok(d.meals.some((m) => m.slot === 'tussendoor' && X.hasFruit(X.REC[m.recipeId])), `${d.dayKey} ${kcal}`);
+  }
+});

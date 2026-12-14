@@ -117,6 +117,7 @@ export const kcal = (r) => recipeInfo(r).n.kcal;
 
 // Vaste basis per maaltijd ("ik ontbijt altijd met skyr", "ik lunch altijd met brood").
 const uses = (r, ids) => r.items.some((i) => ids.includes(i.ing));
+export const hasFruit = (r) => r.items.some((i) => ING[i.ing]?.category === 'fruit');
 export const isSoup = (r) => /soep/i.test(r.name) || r.items.some((i) => i.ing === 'bouillon');
 const usesCat = (r, cat) => r.items.some((i) => ING[i.ing]?.category === cat);
 export const BASES = {
@@ -326,8 +327,11 @@ export function generateWeek(weekStart, calorieTarget, prefs, seed) {
     let remaining = target - base * factor;
     const snackPool = candidates('tussendoor', prefs);
     let si = 0;
-    while (remaining >= 80 && si < 2 && snackPool.length) {
-      const fit = snackPool.filter((r) => kcal(r) <= remaining + 60 && !meals.some((m) => m.recipeId === r.id));
+    // Elke dag minstens één tussendoortje met fruit (richtlijn: 2 porties fruit per dag).
+    while ((remaining >= 80 || si === 0) && si < 2 && snackPool.length) {
+      let fit = snackPool.filter((r) => kcal(r) <= Math.max(remaining, 80) + 60 && !meals.some((m) => m.recipeId === r.id));
+      const fruit = fit.filter(hasFruit);
+      if (si === 0 && fruit.length) fit = fruit;
       if (!fit.length) break;
       const snack = best(fit, rand, (r) => -(usage[r.id] || 0) * 0.8 + (recipeInfo(r).kinds.has('plantaardig') ? 0.2 : 0));
       meals.push({ slot: 'tussendoor', index: si, recipeId: snack.id, portion: 1 });

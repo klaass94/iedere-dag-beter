@@ -85,6 +85,23 @@ test('Weekmenu: 7 dagen, 3 hoofdmaaltijden, variatie, vis, energie in de buurt v
   assert.deepEqual(X.generateWeek(monday, 2000, prefs(), 7), X.generateWeek(monday, 2000, prefs(), 7));
 });
 
+test('Vaste basis: ontbijt altijd met skyr, lunch altijd met brood, met variatie', () => {
+  const p = prefs({ bases: { ontbijt: 'skyr', lunch: 'brood' } });
+  const menu = X.generateWeek(monday, 2000, p, 11);
+  const ids = (slot) => menu.days.map((d) => d.meals.find((m) => m.slot === slot).recipeId);
+  for (const id of ids('ontbijt')) assert.ok(X.REC[id].items.some((i) => i.ing === 'skyr'), id);
+  for (const id of ids('lunch')) assert.ok(X.REC[id].items.some((i) => X.ING[i.ing].category === 'brood'), id);
+  assert.ok(new Set(ids('ontbijt')).size >= 5);
+  assert.deepEqual(menu.warnings, []);
+  const rep = X.replacement(X.REC[ids('ontbijt')[0]], 1, p, [], {}, 5);
+  assert.ok(rep.recipe.items.some((i) => i.ing === 'skyr'));
+  // Skyr bevat melk: bij een melkallergie valt de app terug en waarschuwt.
+  const allergic = X.generateWeek(monday, 2000, prefs({ allergens: ['melk'], bases: { ontbijt: 'skyr' } }), 11);
+  assert.equal(allergic.days[0].meals.filter((m) => m.slot === 'ontbijt').length, 1);
+  assert.match(allergic.warnings.join(' '), /vaste ontbijt/);
+  assert.deepEqual(X.conflicts(['ontbijt-havermout-banaan'], p), ['ontbijt-havermout-banaan']);
+});
+
 test('Vervangen: ander recept, zelfde moment, respecteert "lust ik niet"', () => {
   const cur = X.REC['ontbijt-havermout-banaan'];
   const rep = X.replacement(cur, 1, prefs({ dislikedRecipes: [cur.id] }), [], {}, 3);

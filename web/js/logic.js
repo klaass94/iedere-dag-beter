@@ -115,14 +115,35 @@ export function recipeInfo(r) {
 }
 export const kcal = (r) => recipeInfo(r).n.kcal;
 
+// Vaste basis per maaltijd ("ik ontbijt altijd met skyr", "ik lunch altijd met brood").
+const uses = (r, ids) => r.items.some((i) => ids.includes(i.ing));
+const usesCat = (r, cat) => r.items.some((i) => ING[i.ing]?.category === cat);
+export const BASES = {
+  ontbijt: {
+    skyr: ['Skyr', (r) => uses(r, ['skyr'])],
+    kwark: ['Kwark', (r) => uses(r, ['kwark'])],
+    yoghurt: ['Yoghurt', (r) => uses(r, ['yoghurt', 'sojayoghurt'])],
+    havermout: ['Havermout', (r) => uses(r, ['havermout'])],
+    brood: ['Brood', (r) => usesCat(r, 'brood')],
+  },
+  lunch: {
+    brood: ['Brood (ook wraps, pita en knäckebröd)', (r) => usesCat(r, 'brood')],
+    boterham: ['Boterhammen (volkoren- of roggebrood)', (r) => uses(r, ['volkorenbrood', 'roggebrood'])],
+    salade: ['Zonder brood (salade of bowl)', (r) => !usesCat(r, 'brood')],
+  },
+};
 export function prefsFrom(p) {
   return {
     allergens: p.allergens || [], diets: p.diets || [], dislikedIngredients: p.dislikedIngredients || [],
     dislikedRecipes: p.dislikedRecipes || [], maxCookMinutes: p.maxCookMinutes ?? 30,
+    bases: { ontbijt: p.baseOntbijt || '', lunch: p.baseLunch || '' },
   };
 }
-export function isAllowed(r, prefs) {
+const baseTest = (slot, prefs) => BASES[slot]?.[prefs.bases?.[slot]]?.[1];
+export function isAllowed(r, prefs, ignoreBase = false) {
   const info = recipeInfo(r);
+  const test = !ignoreBase && baseTest(r.slot, prefs);
+  if (test && !test(r)) return false;
   if (prefs.allergens.some((a) => info.allergens.has(a))) return false;
   const excluded = new Set(prefs.diets.flatMap((d) => DIET_EXCLUDES[d] || []));
   if ([...info.kinds].some((k) => excluded.has(k))) return false;
@@ -130,12 +151,15 @@ export function isAllowed(r, prefs) {
   if (prefs.dislikedRecipes.includes(r.id)) return false;
   return true;
 }
+/** Past de vaste basis niet bij allergieën/dieet/kooktijd, dan valt de app terug op alle toegestane recepten. */
+export const baseUnavailable = (slot, prefs) => !!baseTest(slot, prefs) && !RECIPES.some((r) => r.slot === slot && isAllowed(r, prefs));
 export function candidates(slot, prefs, extra = 0) {
-  const allowed = RECIPES.filter((r) => r.slot === slot && isAllowed(r, prefs));
+  let allowed = RECIPES.filter((r) => r.slot === slot && isAllowed(r, prefs));
+  if (!allowed.length && baseTest(slot, prefs)) allowed = RECIPES.filter((r) => r.slot === slot && isAllowed(r, prefs, true));
   const inTime = allowed.filter((r) => r.minutes <= prefs.maxCookMinutes + extra);
   return inTime.length ? inTime : allowed;
 }
-export const conflicts = (ids, prefs) => ids.filter((id) => !REC[id] || !isAllowed(REC[id], prefs));
+export const conflicts = (ids, prefs) => ids.filter((id) => !REC[id] || !isAllowed(REC[id], prefs, baseUnavailable(REC[id].slot, prefs)));
 
 // ---------- Energie en plan ----------
 export function age(birthDate, now = new Date()) {
@@ -268,6 +292,7 @@ export function generateWeek(weekStart, calorieTarget, prefs, seed) {
     const date = addDays(weekStart, d); const wd = isoWeekday(date); const weekend = wd >= 6;
     const meals = []; const chosen = [];
     for (const slot of ['ontbijt', 'lunch', 'avondeten']) {
+      if (baseUnavailable(slot, prefs)) warnings.add(`Je vaste ${L.slot[slot].toLowerCase()} (${BASES[slot][prefs.bases[slot]][0].toLowerCase()}) past niet bij je allergieën of eetwijze. De app kiest daarom uit alle passende recepten.`);
       const pool = candidates(slot, prefs, weekend ? 30 : 0);
       if (!pool.length) { warnings.add(`Er is geen passend recept voor ${L.slot[slot].toLowerCase()} gevonden met jouw voorkeuren en allergieën.`); continue; }
       const pick = best(pool, rand, (r) => {

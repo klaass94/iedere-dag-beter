@@ -121,9 +121,17 @@ export function conflictingMeals() {
   return Object.values(S.menus).flatMap((m) => m.meals).filter((m) => m.dayKey >= t && !m.completed && X.conflicts([m.recipeId], prefs()).length);
 }
 export function replaceConflicting() {
-  for (const m of conflictingMeals()) {
-    const rep = X.replacement(X.REC[m.recipeId], m.portion, prefs(), [], {}, X.hash(m.id));
-    if (rep) { m.recipeId = rep.recipe.id; m.portion = rep.portion; }
+  const bad = conflictingMeals().sort((a, b) => a.dayKey.localeCompare(b.dayKey));
+  const badIds = new Set(bad.map((m) => m.id));
+  const usage = {}; // per week: gebruik van recepten die blijven staan, zodat vervangers variëren
+  for (const m of bad) {
+    const wk = X.weekKey(X.fromKey(m.dayKey));
+    usage[wk] ||= Object.fromEntries(Object.entries(weekUsage(wk)).map(([id, n]) => [id, n - S.menus[wk].meals.filter((x) => badIds.has(x.id) && x.recipeId === id).length]));
+    // Niet hetzelfde recept als in de twee dagen ervoor of erna op hetzelfde moment.
+    const near = S.menus[wk].meals.filter((x) => x.slot === m.slot && x.id !== m.id && Math.abs(X.daysBetween(X.fromKey(x.dayKey), X.fromKey(m.dayKey))) <= 2 && !badIds.has(x.id)).map((x) => x.recipeId);
+    const rep = X.replacement(X.REC[m.recipeId], m.portion, prefs(), near, usage[wk], X.hash(m.id));
+    if (rep) { m.recipeId = rep.recipe.id; m.portion = rep.portion; usage[wk][rep.recipe.id] = (usage[wk][rep.recipe.id] || 0) + 1; }
+    badIds.delete(m.id);
   }
   for (const wk of Object.keys(S.menus)) if (S.menus[wk].approved) rebuildShopping(wk);
   rebuildDays(); save();

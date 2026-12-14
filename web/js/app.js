@@ -33,7 +33,7 @@ const defaults = () => ({
   name: '', birthDate: '1985-01-01', sex: 'vrouw', heightCm: '', startWeightKg: '', targetWeightKg: '', targetDate: '',
   workType: 'zittend', workdays: [1, 2, 3, 4, 5], workStart: 510, workEnd: 1020, lunchStart: 750, lunchDuration: 30,
   wake: 420, bed: 1380, freeWake: 480, freeBed: 1410, activityLevel: 'licht', movementGoal: 30, limitation: false,
-  allergens: [], diets: [], dislikedIngredients: [], dislikedRecipes: [], maxCookMinutes: 30, persons: 1,
+  allergens: [], diets: [], dislikedIngredients: [], dislikedRecipes: [], maxCookMinutes: 30, persons: 1, baseOntbijt: '', baseLunch: '',
   pregnant: false, eatingDisorder: false, condition: false, medication: false, fluidRestriction: false,
   weighWeekday: 1, prepWeekday: 7, reflectionEnabled: true, theme: 'systeem',
 });
@@ -89,6 +89,8 @@ const sections = {
   food: (d) => `
     <label>Allergieën en intoleranties</label>${chips('allergens', Object.entries(X.L.allergen), d.allergens)}
     <label>Eetwijze</label>${chips('diets', Object.entries(X.L.diet), d.diets)}
+    <div class="grid2">${field('baseOntbijt', 'Mijn ontbijt is altijd met', select('baseOntbijt', [['', 'Wisselend'], ...Object.entries(X.BASES.ontbijt).map(([k, [l]]) => [k, l])], d.baseOntbijt || ''))}
+    ${field('baseLunch', 'Mijn lunch is altijd met', select('baseLunch', [['', 'Wisselend'], ...Object.entries(X.BASES.lunch).map(([k, [l]]) => [k, l])], d.baseLunch || ''))}</div>
     <details style="margin-top:10px"><summary>Producten die ik niet lust (${d.dislikedIngredients.length})</summary>
       ${chips('dislikedIngredients', INGREDIENTS.filter((i) => !i.staple).sort((a, b) => a.name.localeCompare(b.name, 'nl')).map((i) => [i.id, i.name]), d.dislikedIngredients)}</details>
     <div class="grid2">${field('maxCookMinutes', 'Max. kooktijd doordeweeks', select('maxCookMinutes', [[15, '15 min'], [20, '20 min'], [30, '30 min'], [45, '45 min'], [60, '60 min']], d.maxCookMinutes, 'int'))}
